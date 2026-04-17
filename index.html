@@ -1,0 +1,2270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>GRIZZATI — Mad Goose Studio 🪿</title>
+<meta name="description" content="Athens-based sculptor. Miniature urban worlds born in chaos & goose rage." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..900,0..100;1,9..144,300..900,0..100&family=Caveat:wght@400..700&family=Archivo:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+<style>
+:root{
+  --taxi:#F2C14E;
+  --taxi-deep:#E6A91E;
+  --black:#0D0C0A;
+  --ink:#1A1915;
+  --pink:#E9A9B1;
+  --pink-deep:#C97B86;
+  --purple:#B69EDE;
+  --red:#D13A2F;
+  --red-deep:#A02418;
+  --concrete:#9C9A94;
+  --cream:#F2EADB;
+  --cream-deep:#E5D9BF;
+  --paper:#EDE3CC;
+  --line: 1px solid rgba(13,12,10,.18);
+  --shadow-hard: 6px 6px 0 var(--black);
+  --shadow-soft: 0 30px 60px -20px rgba(13,12,10,.35);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--cream);color:var(--ink);overflow-x:hidden}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Archivo',sans-serif;
+  font-size:16px;
+  line-height:1.5;
+  font-feature-settings:'ss01','ss02';
+  cursor:none;
+  -webkit-font-smoothing:antialiased;
+}
+@media (pointer:coarse){ body{cursor:auto} }
+
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+button{font:inherit;cursor:none;border:none;background:none;color:inherit}
+
+/* ========= GRAIN + PAPER TEXTURE ========= */
+body::before{
+  content:"";
+  position:fixed;inset:0;
+  pointer-events:none;z-index:9999;
+  opacity:.25;
+  mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.05 0 0 0 0 0.05 0 0 0 0 0.04 0 0 0 0.7 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+body::after{
+  content:"";
+  position:fixed;inset:0;
+  pointer-events:none;z-index:9998;
+  background:
+    radial-gradient(ellipse at 20% 10%, rgba(242,193,78,.12), transparent 50%),
+    radial-gradient(ellipse at 90% 90%, rgba(182,158,222,.10), transparent 50%);
+}
+
+/* ========= CUSTOM CURSOR ========= */
+.cursor-dot,.cursor-ring{
+  position:fixed;top:0;left:0;pointer-events:none;z-index:10000;
+  border-radius:50%;
+  transform:translate(-50%,-50%);
+  mix-blend-mode:difference;
+}
+.cursor-dot{
+  width:6px;height:6px;background:#F2EADB;
+  transition: width .25s, height .25s, background .25s;
+}
+.cursor-ring{
+  width:34px;height:34px;border:1.5px solid #F2EADB;
+  transition: width .35s cubic-bezier(.2,.8,.2,1), height .35s cubic-bezier(.2,.8,.2,1), border-color .25s, background .25s;
+}
+.cursor-ring.hover{width:70px;height:70px;background:rgba(242,193,78,.25);border-color:var(--taxi)}
+.cursor-ring.press{width:20px;height:20px}
+.cursor-label{
+  position:fixed;pointer-events:none;z-index:10001;
+  transform:translate(18px,18px);
+  font-family:'Caveat',cursive;font-size:18px;color:var(--ink);
+  opacity:0;transition:opacity .2s;
+  background:var(--taxi);padding:2px 10px;border-radius:30px;
+}
+.cursor-label.show{opacity:1}
+@media (pointer:coarse){ .cursor-dot,.cursor-ring,.cursor-label{display:none} }
+
+/* ========= NAV ========= */
+nav.top{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:22px 36px;
+  mix-blend-mode:difference;
+  color:#F2EADB;
+  font-family:'Archivo',sans-serif;
+  font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;
+}
+nav.top .logo{font-family:'Fraunces',serif;font-style:italic;font-size:22px;letter-spacing:-.01em;text-transform:none;font-weight:500}
+nav.top ul{list-style:none;display:flex;gap:28px}
+nav.top a:hover{color:var(--taxi)}
+@media (max-width:780px){
+  nav.top ul{display:none}
+  nav.top{padding:18px 22px}
+}
+
+/* ========= HERO ========= */
+.hero{
+  position:relative;min-height:100vh;
+  overflow:hidden;
+  background:var(--cream);
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:120px 36px 40px;
+}
+.hero-canvas{
+  position:absolute;inset:0;z-index:1;
+  animation: heroGlow 6s ease-in-out infinite;
+}
+@keyframes heroGlow{
+  0%,100%{ filter: drop-shadow(0 0 0 rgba(242,193,78,0)) }
+  50%    { filter: drop-shadow(0 20px 60px rgba(242,193,78,.25)) drop-shadow(0 0 100px rgba(182,158,222,.12)) }
+}
+
+.hero-loading{
+  position:absolute;inset:0;z-index:2;
+  display:grid;place-items:center;pointer-events:none;
+  font-family:'Caveat',cursive;font-size:28px;color:var(--ink);
+  opacity:.6;
+  transition:opacity .6s;
+}
+.hero-loading.done{opacity:0}
+.hero-loading span{
+  display:inline-block;
+  animation: dots 1.4s infinite;
+}
+@keyframes dots{
+  0%{opacity:.3}50%{opacity:1}100%{opacity:.3}
+}
+
+.hero-type{
+  position:relative;z-index:2;
+  pointer-events:none;
+  font-family:'Fraunces',serif;
+  font-weight:300;
+  font-variation-settings:"opsz" 144,"SOFT" 100;
+  font-size:clamp(80px, 22vw, 360px);
+  line-height:.82;
+  letter-spacing:-.04em;
+  color:var(--ink);
+  text-align:center;
+  margin-top:60px;
+  mix-blend-mode:multiply;
+}
+.hero-type .g-1{font-style:italic;font-weight:400;color:var(--red)}
+.hero-type .g-2{display:inline-block;transform:translateY(-.05em) rotate(-4deg);font-weight:700}
+.hero-type .g-3{font-style:italic;font-weight:300}
+.hero-type .g-sub{
+  display:block;font-family:'Caveat',cursive;font-size:.18em;line-height:1;
+  color:var(--ink);font-weight:500;letter-spacing:0;margin-top:.3em;
+  transform:rotate(-1.5deg);
+}
+
+.hero-tagline{
+  position:relative;z-index:3;
+  max-width:440px;margin:0 auto;
+  transform:rotate(-1.4deg);
+  background:var(--taxi);
+  padding:14px 22px 18px;
+  box-shadow:var(--shadow-hard);
+  border:1px solid var(--ink);
+  font-family:'Caveat',cursive;font-size:26px;line-height:1.15;
+  text-align:center;
+}
+.hero-tagline::before{
+  content:"";position:absolute;top:-14px;left:50%;transform:translateX(-50%) rotate(-3deg);
+  width:80px;height:22px;background:rgba(236,221,190,.85);
+  border:1px dashed rgba(13,12,10,.4);
+}
+.hero-meta{
+  position:relative;z-index:3;
+  display:flex;justify-content:space-between;align-items:flex-end;
+  margin-top:46px;gap:20px;flex-wrap:wrap;
+  font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:600;
+}
+.hero-meta .scroll-cue{
+  display:flex;align-items:center;gap:10px;
+}
+.hero-meta .scroll-cue .line{width:60px;height:1px;background:var(--ink);display:inline-block;position:relative;overflow:hidden}
+.hero-meta .scroll-cue .line::after{
+  content:"";position:absolute;inset:0;background:var(--red);
+  animation:slide 2.2s infinite;
+}
+@keyframes slide{0%{transform:translateX(-100%)}50%{transform:translateX(0)}100%{transform:translateX(100%)}}
+
+/* Floating goose */
+.goose-waddle{
+  position:fixed;bottom:40px;left:-80px;z-index:90;
+  width:56px;height:56px;
+  animation: waddle 48s linear infinite;
+  pointer-events:auto;cursor:none;
+}
+@keyframes waddle{
+  0%{left:-80px;transform:rotate(0)}
+  49%{left:calc(100% + 20px);transform:rotate(0)}
+  50%{left:calc(100% + 20px);transform:rotate(180deg)}
+  99%{left:-80px;transform:rotate(180deg)}
+  100%{left:-80px;transform:rotate(360deg)}
+}
+
+/* ========= MARQUEE ========= */
+.marquee{
+  background:var(--ink);color:var(--cream);
+  padding:22px 0;overflow:hidden;
+  border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);
+  font-family:'Fraunces',serif;
+  font-weight:300;font-style:italic;
+  font-size:clamp(40px, 6vw, 80px);
+  white-space:nowrap;
+  letter-spacing:-.02em;
+  font-variation-settings:"opsz" 144,"SOFT" 100;
+}
+.marquee-track{display:inline-flex;gap:60px;animation:scrollX 28s linear infinite}
+.marquee-track > span{display:inline-flex;gap:60px;align-items:center}
+.marquee .dot{display:inline-block;width:14px;height:14px;background:var(--taxi);border-radius:50%;transform:translateY(-.2em)}
+.marquee .star{color:var(--red)}
+@keyframes scrollX{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ========= ABOUT (ZINE) ========= */
+.about{
+  background:var(--ink);color:var(--cream);
+  padding:140px 36px 180px;
+  position:relative;overflow:hidden;
+}
+.about::before{
+  content:"";position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(242,234,219,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(242,234,219,.04) 1px, transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;
+}
+.about-inner{max-width:1280px;margin:0 auto;position:relative}
+.about-eyebrow{
+  display:flex;align-items:center;gap:14px;
+  font-size:12px;letter-spacing:.24em;text-transform:uppercase;font-weight:600;
+  margin-bottom:60px;color:var(--taxi);
+}
+.about-eyebrow .num{
+  font-family:'Fraunces',serif;font-style:italic;
+  font-size:48px;line-height:1;letter-spacing:-.02em;
+  color:var(--cream);font-weight:300;
+}
+.about-grid{
+  display:grid;grid-template-columns:1.1fr .9fr;gap:80px;align-items:start;
+}
+@media (max-width:900px){ .about-grid{grid-template-columns:1fr;gap:50px} }
+
+.about h2{
+  font-family:'Fraunces',serif;font-weight:300;
+  font-size:clamp(46px, 6vw, 96px);
+  line-height:.95;letter-spacing:-.03em;
+  font-variation-settings:"opsz" 144, "SOFT" 100;
+  color:var(--cream);
+}
+.about h2 em{font-style:italic;color:var(--taxi);font-weight:400}
+.about h2 .cross{
+  position:relative;display:inline-block;
+}
+.about h2 .cross::after{
+  content:"";position:absolute;left:-5%;right:-5%;top:50%;
+  border-top:3px solid var(--red);transform:rotate(-3deg);
+}
+.about .pull{
+  font-family:'Fraunces',serif;font-style:italic;font-weight:300;
+  font-size:clamp(28px,3.4vw,44px);line-height:1.12;
+  color:var(--taxi);
+  margin:60px 0 30px;padding:30px 0;
+  border-top:1px solid rgba(242,234,219,.25);
+  border-bottom:1px solid rgba(242,234,219,.25);
+  letter-spacing:-.01em;
+}
+.about .pull b{color:var(--pink);font-weight:300}
+
+.about-body p{
+  font-size:16.5px;line-height:1.7;color:rgba(242,234,219,.82);
+  margin-bottom:22px;max-width:54ch;
+}
+.about-body p::first-letter{
+  font-family:'Fraunces',serif;font-weight:400;font-style:italic;
+  font-size:3em;float:left;line-height:.8;margin:.1em .1em 0 0;
+  color:var(--taxi);
+}
+
+.about-side{position:relative;padding-top:30px}
+.photo-frame{
+  position:relative;background:var(--cream);
+  padding:14px 14px 48px;
+  box-shadow:var(--shadow-soft);
+  transform:rotate(2.2deg);
+  margin-bottom:40px;
+}
+.photo-frame::before{
+  content:"";position:absolute;top:-10px;left:50%;transform:translateX(-50%) rotate(-2deg);
+  width:110px;height:26px;background:rgba(236,221,190,.9);
+  border:1px dashed rgba(13,12,10,.35);
+}
+.photo-frame .photo{
+  aspect-ratio:4/5;
+  background:
+    radial-gradient(circle at 30% 30%, var(--pink) 0, transparent 40%),
+    radial-gradient(circle at 70% 65%, var(--taxi) 0, transparent 50%),
+    linear-gradient(135deg, var(--purple) 0%, var(--red) 100%);
+  position:relative;overflow:hidden;
+}
+.photo-frame .photo::after{
+  content:"the artist, mid-honk";position:absolute;bottom:-34px;left:0;right:0;text-align:center;
+  font-family:'Caveat',cursive;font-size:18px;color:var(--ink);
+}
+.photo-frame .photo svg{width:100%;height:100%;opacity:.9}
+.photo-frame.alt{transform:rotate(-3deg);margin-left:60px;margin-top:-40px}
+
+.obsession{
+  background:var(--taxi);color:var(--ink);
+  padding:28px 28px 32px;
+  transform:rotate(-1.5deg);
+  border:1px solid var(--ink);
+  box-shadow:var(--shadow-hard);
+  margin-top:40px;
+  position:relative;
+}
+.obsession h4{
+  font-family:'Caveat',cursive;font-size:26px;font-weight:700;
+  margin-bottom:14px;line-height:1;
+}
+.obsession ul{list-style:none;font-size:14px;line-height:1.8}
+.obsession li{display:flex;gap:10px;border-bottom:1px dashed rgba(13,12,10,.3);padding:6px 0}
+.obsession li span:first-child{font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:11px;min-width:110px}
+.obsession::before{
+  content:"★";position:absolute;top:-14px;right:-14px;
+  background:var(--red);color:var(--cream);
+  width:44px;height:44px;border-radius:50%;
+  display:grid;place-items:center;font-size:22px;
+  border:1px solid var(--ink);
+  transform:rotate(12deg);
+}
+
+.marginalia{
+  font-family:'Caveat',cursive;font-size:18px;color:var(--pink);
+  position:absolute;transform:rotate(-8deg);
+  line-height:1.1;
+}
+.marginalia.m1{top:60px;right:-20px;color:var(--taxi)}
+.marginalia.m2{top:320px;left:-40px;color:var(--pink)}
+
+/* ========= GALLERY (street wall) ========= */
+.gallery{
+  background:#1B1A16;
+  position:relative;
+  padding:140px 36px 180px;
+  overflow:hidden;
+}
+.gallery::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(circle at 10% 10%, rgba(209,58,47,.25), transparent 40%),
+    radial-gradient(circle at 90% 80%, rgba(182,158,222,.15), transparent 45%),
+    repeating-linear-gradient(45deg, rgba(0,0,0,.05) 0 2px, transparent 2px 30px);
+}
+.gallery::after{
+  content:"";position:absolute;left:0;right:0;top:0;height:90px;
+  background:linear-gradient(var(--ink), transparent);
+}
+.gallery-inner{max-width:1400px;margin:0 auto;position:relative;z-index:1}
+.gallery-head{
+  display:flex;justify-content:space-between;align-items:flex-end;
+  margin-bottom:60px;gap:30px;flex-wrap:wrap;color:var(--cream);
+}
+.gallery-head h2{
+  font-family:'Fraunces',serif;font-weight:300;
+  font-size:clamp(48px,7vw,120px);line-height:.9;letter-spacing:-.03em;
+  font-variation-settings:"opsz" 144,"SOFT" 100;
+}
+.gallery-head h2 em{font-style:italic;color:var(--taxi);font-weight:400}
+.gallery-filters{display:flex;flex-wrap:wrap;gap:10px}
+.gallery-filters button{
+  padding:8px 16px;border:1px solid rgba(242,234,219,.3);color:var(--cream);
+  font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;
+  border-radius:30px;transition:.25s;
+}
+.gallery-filters button:hover,.gallery-filters button.active{
+  background:var(--taxi);color:var(--ink);border-color:var(--taxi);
+}
+
+.masonry{
+  columns:3 320px;column-gap:24px;
+}
+.tile{
+  break-inside:avoid;margin-bottom:24px;
+  position:relative;
+  transform:rotate(var(--rot, 0deg));
+  transition:transform .4s cubic-bezier(.2,.8,.2,1);
+}
+.tile:nth-child(1){--rot:-1.5deg}
+.tile:nth-child(2){--rot:1.5deg}
+.tile:nth-child(3){--rot:-0.8deg}
+.tile:nth-child(4){--rot:2deg}
+.tile:nth-child(5){--rot:-2.2deg}
+.tile:nth-child(6){--rot:1deg}
+.tile:nth-child(7){--rot:-0.5deg}
+.tile:nth-child(8){--rot:2.5deg}
+.tile:nth-child(9){--rot:-1.2deg}
+.tile:hover{transform:rotate(0) scale(1.02);z-index:10}
+.tile .art{
+  width:100%;position:relative;overflow:hidden;
+  border:1px solid rgba(242,234,219,.1);
+  box-shadow:0 20px 40px -10px rgba(0,0,0,.6);
+}
+.tile .caption{
+  padding:12px 4px;color:var(--cream);
+  font-family:'Archivo',sans-serif;font-size:12px;
+  display:flex;justify-content:space-between;align-items:baseline;
+  letter-spacing:.05em;
+}
+.tile .caption .t{font-family:'Fraunces',serif;font-style:italic;font-size:18px;font-weight:300}
+.tile .caption .y{color:var(--taxi);font-size:11px;letter-spacing:.2em}
+.tile .tape{
+  position:absolute;top:-10px;left:50%;transform:translateX(-50%) rotate(-3deg);
+  width:80px;height:20px;background:rgba(242,193,78,.7);
+  border:1px dashed rgba(13,12,10,.3);
+  z-index:2;
+}
+
+.tile .art{ aspect-ratio: var(--ar, 3/4) }
+.tile:nth-child(3n+1) .art{ --ar: 3/4 }
+.tile:nth-child(3n+2) .art{ --ar: 1/1 }
+.tile:nth-child(3n+3) .art{ --ar: 4/5 }
+
+/* ========= PATATAK ========= */
+.patatak{
+  background:var(--pink);color:var(--ink);
+  padding:140px 36px;position:relative;overflow:hidden;
+}
+.patatak::before{
+  content:"";position:absolute;top:20%;right:-10%;
+  width:500px;height:500px;border-radius:50%;
+  background:radial-gradient(circle, var(--taxi) 0%, transparent 70%);
+  opacity:.6;filter:blur(10px);
+}
+.patatak-inner{
+  max-width:1200px;margin:0 auto;
+  display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;
+  position:relative;z-index:1;
+}
+@media (max-width:900px){.patatak-inner{grid-template-columns:1fr;gap:50px}}
+.patatak .label{
+  font-size:12px;letter-spacing:.24em;text-transform:uppercase;font-weight:700;
+  margin-bottom:20px;color:var(--red-deep);
+}
+.patatak h3{
+  font-family:'Fraunces',serif;font-weight:300;
+  font-size:clamp(44px,6vw,92px);line-height:.95;letter-spacing:-.03em;
+  font-variation-settings:"opsz" 144,"SOFT" 90;
+}
+.patatak h3 em{font-style:italic;color:var(--ink)}
+.patatak h3 .under{
+  background-image:linear-gradient(var(--red),var(--red));
+  background-repeat:no-repeat;background-size:100% 8px;
+  background-position:0 96%;padding-bottom:4px;
+}
+.patatak p{max-width:46ch;font-size:16.5px;line-height:1.7;margin-top:24px}
+.patatak .link{
+  display:inline-flex;align-items:center;gap:10px;margin-top:36px;
+  padding:16px 26px;border:1px solid var(--ink);background:var(--ink);color:var(--cream);
+  font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;
+  box-shadow:var(--shadow-hard);
+  transition:transform .25s, box-shadow .25s;
+}
+.patatak .link:hover{transform:translate(-3px,-3px);box-shadow:9px 9px 0 var(--ink)}
+.patatak .link::after{content:"→"}
+
+.patatak-visual{
+  aspect-ratio:1/1;background:var(--ink);
+  position:relative;overflow:hidden;
+  border:1px solid var(--ink);
+  box-shadow:var(--shadow-hard);
+  transform:rotate(-2deg);
+}
+.patatak-visual svg{width:100%;height:100%}
+
+/* ========= TEACHING (flyer board) ========= */
+.teaching{
+  background:
+    repeating-linear-gradient(135deg, #C7A876 0 4px, #B79863 4px 8px),
+    #B79863;
+  padding:140px 36px 180px;position:relative;overflow:hidden;
+}
+.teaching::before{
+  content:"";position:absolute;inset:0;
+  background:rgba(122,92,45,.45);
+  mix-blend-mode:multiply;pointer-events:none;
+}
+.teaching-inner{max-width:1300px;margin:0 auto;position:relative;z-index:2}
+.teaching-head{color:var(--cream);margin-bottom:50px;position:relative}
+.teaching-head .label{
+  font-size:12px;letter-spacing:.24em;text-transform:uppercase;font-weight:700;
+  margin-bottom:14px;color:var(--taxi);
+}
+.teaching-head h2{
+  font-family:'Fraunces',serif;font-weight:300;
+  font-size:clamp(50px,7vw,110px);line-height:.92;letter-spacing:-.03em;
+  font-variation-settings:"opsz" 144,"SOFT" 100;
+}
+.teaching-head h2 em{font-style:italic;color:var(--pink);font-weight:400}
+
+.flyers{
+  display:grid;grid-template-columns:repeat(12,1fr);gap:24px;
+  position:relative;
+}
+.flyer{
+  grid-column:span 4;
+  aspect-ratio:3/4;padding:28px 22px;
+  position:relative;
+  display:flex;flex-direction:column;justify-content:space-between;
+  box-shadow:var(--shadow-hard);
+  border:1px solid var(--ink);
+  transform:rotate(var(--r,0deg));
+  transition:transform .35s cubic-bezier(.2,.8,.2,1);
+  overflow:hidden;
+}
+@media (max-width:900px){
+  .flyer{grid-column:span 6}
+}
+@media (max-width:560px){
+  .flyer{grid-column:span 12}
+}
+.flyer:hover{transform:rotate(0) scale(1.03) translateY(-6px)}
+.flyer::before{
+  content:"";position:absolute;top:-8px;left:50%;transform:translateX(-50%);
+  width:22px;height:22px;border-radius:50%;
+  background:radial-gradient(circle at 30% 30%, #FF8A8A, var(--red-deep));
+  box-shadow:0 4px 6px rgba(0,0,0,.4), inset -2px -2px 4px rgba(0,0,0,.3);
+  z-index:3;
+}
+.flyer .f-date{font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;font-family:'Archivo',sans-serif}
+.flyer .f-title{
+  font-family:'Fraunces',serif;font-weight:400;
+  font-size:clamp(28px,2.6vw,40px);line-height:.95;letter-spacing:-.02em;
+}
+.flyer .f-title em{font-style:italic}
+.flyer .f-foot{font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase}
+.flyer .f-foot .pill{background:var(--ink);color:var(--cream);padding:4px 10px;border-radius:30px;margin-left:auto}
+.flyer .f-row{display:flex;align-items:center;gap:10px}
+
+.f1{background:var(--taxi);color:var(--ink);--r:-3deg}
+.f2{background:var(--red);color:var(--cream);--r:2deg;margin-top:30px}
+.f3{background:var(--cream);color:var(--ink);--r:-1.5deg;margin-top:-10px}
+.f4{background:var(--ink);color:var(--cream);--r:1.5deg}
+.f4 .f-title em{color:var(--taxi)}
+.f5{background:var(--purple);color:var(--ink);--r:-2deg;margin-top:20px}
+.f6{background:var(--pink);color:var(--ink);--r:2.5deg;margin-top:-20px}
+
+.flyer .f-art{
+  position:absolute;inset:auto 0 90px 0;height:45%;
+  display:grid;place-items:center;
+  opacity:.85;
+}
+
+.testimonials{
+  margin-top:100px;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:30px;
+}
+@media (max-width:900px){.testimonials{grid-template-columns:1fr}}
+.testi{
+  background:#FDF17A;
+  padding:24px;transform:rotate(var(--r,-2deg));
+  font-family:'Caveat',cursive;font-size:20px;line-height:1.25;
+  box-shadow:var(--shadow-soft);
+  position:relative;color:var(--ink);
+}
+.testi:nth-child(2){--r:1.5deg;background:var(--pink)}
+.testi:nth-child(3){--r:-1deg;background:#BFE8B0}
+.testi small{
+  display:block;font-family:'Archivo',sans-serif;font-size:10px;
+  letter-spacing:.2em;text-transform:uppercase;margin-top:14px;font-weight:700;
+}
+
+/* ========= BOOK A SESSION ========= */
+.book{
+  background:var(--cream);color:var(--ink);
+  padding:140px 36px 160px;
+  position:relative;overflow:hidden;
+}
+.book-inner{
+  max-width:1200px;margin:0 auto;
+  display:grid;grid-template-columns:.9fr 1.1fr;gap:70px;align-items:start;
+}
+@media (max-width:900px){.book-inner{grid-template-columns:1fr}}
+.book .label{
+  font-size:12px;letter-spacing:.24em;text-transform:uppercase;font-weight:700;
+  color:var(--red);margin-bottom:14px;
+}
+.book h2{
+  font-family:'Fraunces',serif;font-weight:300;
+  font-size:clamp(50px,6.5vw,110px);line-height:.92;letter-spacing:-.03em;
+  font-variation-settings:"opsz" 144,"SOFT" 100;
+}
+.book h2 em{font-style:italic;color:var(--red)}
+.book .lead{font-size:17px;line-height:1.65;margin:26px 0 34px;max-width:46ch}
+
+.session-list{list-style:none}
+.session-list li{
+  display:flex;gap:16px;padding:14px 0;border-bottom:1px dashed rgba(13,12,10,.3);
+  font-size:15px;
+}
+.session-list li::before{
+  content:"→";color:var(--red);font-weight:800;
+}
+
+.tiers{
+  display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:34px;
+}
+.tier{
+  background:#fff;border:1px solid var(--ink);padding:20px;
+  box-shadow:var(--shadow-hard);
+  transform:rotate(var(--r,0deg));
+}
+.tier:nth-child(1){--r:-1.5deg}
+.tier:nth-child(2){--r:1.5deg;background:var(--ink);color:var(--cream)}
+.tier h5{font-family:'Fraunces',serif;font-style:italic;font-weight:400;font-size:24px;letter-spacing:-.02em}
+.tier .price{
+  font-family:'Fraunces',serif;font-weight:300;font-size:46px;line-height:1;
+  letter-spacing:-.02em;margin:10px 0;
+}
+.tier .price sup{font-size:.4em;vertical-align:super;letter-spacing:.1em;font-family:'Archivo',sans-serif;font-weight:700}
+.tier ul{list-style:none;font-size:13px;line-height:1.7;margin-top:10px}
+.tier ul li::before{content:"✶ ";color:var(--taxi)}
+.tier:nth-child(2) ul li::before{color:var(--pink)}
+
+.booking-widget{
+  background:var(--ink);color:var(--cream);
+  padding:36px 32px;
+  box-shadow:var(--shadow-hard);
+  border:1px solid var(--ink);
+  position:relative;
+}
+.booking-widget h4{
+  font-family:'Fraunces',serif;font-style:italic;font-weight:400;font-size:34px;letter-spacing:-.02em;
+}
+.booking-widget .cal-mock{
+  margin-top:24px;
+  background:var(--cream);color:var(--ink);
+  padding:22px;font-size:14px;
+  border:1px dashed rgba(13,12,10,.35);
+}
+.cal-mock .row{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:14px;font-size:11px}
+.cal-mock .row .d{
+  aspect-ratio:1/1;display:grid;place-items:center;
+  background:#fff;border:1px solid rgba(13,12,10,.15);cursor:pointer;font-weight:600;
+  transition:.2s;
+}
+.cal-mock .row .d.booked{background:rgba(13,12,10,.08);color:rgba(13,12,10,.35);cursor:not-allowed}
+.cal-mock .row .d.available:hover{background:var(--taxi);transform:scale(1.1)}
+.cal-mock .row .d.pick{background:var(--red);color:var(--cream)}
+.cal-mock .hdr{display:flex;justify-content:space-between;align-items:center;font-family:'Fraunces',serif;font-style:italic;font-size:20px}
+.cal-mock .week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:10px;text-transform:uppercase;letter-spacing:.1em;margin-top:10px;color:rgba(13,12,10,.5)}
+.cal-mock .week div{text-align:center;font-weight:700}
+
+.honk-btn{
+  width:100%;margin-top:22px;padding:18px 24px;
+  background:var(--taxi);color:var(--ink);
+  font-family:'Fraunces',serif;font-style:italic;font-size:26px;font-weight:400;
+  letter-spacing:-.01em;
+  border:1px solid var(--ink);
+  box-shadow:6px 6px 0 var(--red);
+  transition:transform .2s, box-shadow .2s;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+}
+.honk-btn:hover{transform:translate(-4px,-4px);box-shadow:10px 10px 0 var(--red)}
+.honk-btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--red)}
+
+/* ========= LEARN (coming soon) ========= */
+.learn{
+  background:#070706;color:var(--cream);
+  padding:160px 36px;
+  position:relative;overflow:hidden;
+  min-height:100vh;
+  display:flex;align-items:center;
+}
+.learn::before{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(209,58,47,.25), transparent 40%),
+    radial-gradient(circle at 20% 80%, rgba(182,158,222,.2), transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(242,193,78,.15), transparent 45%);
+  filter:blur(40px);
+}
+.learn::after{
+  content:"";position:absolute;inset:0;
+  background-image:linear-gradient(transparent 98%, rgba(242,234,219,.06) 98%),
+                    linear-gradient(90deg, transparent 98%, rgba(242,234,219,.06) 98%);
+  background-size:80px 80px;
+  pointer-events:none;
+  mask-image:radial-gradient(circle at center, black 20%, transparent 80%);
+}
+.learn-inner{max-width:1100px;margin:0 auto;position:relative;z-index:2;text-align:center;width:100%}
+.learn .kicker{
+  display:inline-flex;align-items:center;gap:10px;
+  font-size:11px;letter-spacing:.3em;text-transform:uppercase;font-weight:700;
+  padding:8px 16px;border:1px solid rgba(242,234,219,.3);border-radius:30px;
+  background:rgba(242,234,219,.04);
+}
+.learn .kicker .pulse{
+  width:8px;height:8px;border-radius:50%;background:var(--red);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1;box-shadow:0 0 20px var(--red)}}
+.learn h2{
+  font-family:'Fraunces',serif;font-weight:300;
+  font-size:clamp(60px,10vw,180px);line-height:.92;letter-spacing:-.04em;
+  font-variation-settings:"opsz" 144,"SOFT" 100;
+  margin:30px 0 20px;
+}
+.learn h2 em{font-style:italic;color:var(--taxi);font-weight:400}
+.learn h2 .strike{position:relative;display:inline-block}
+.learn h2 .strike::after{
+  content:"";position:absolute;left:-4%;right:-4%;top:52%;
+  border-top:4px solid var(--red);transform:rotate(-2deg);
+}
+.learn-sub{max-width:58ch;margin:0 auto 50px;font-size:18px;line-height:1.6;color:rgba(242,234,219,.75);font-family:'Fraunces',serif;font-weight:300;font-style:italic}
+.waitlist{
+  display:flex;max-width:480px;margin:0 auto;
+  border:1px solid rgba(242,234,219,.3);
+  background:rgba(242,234,219,.04);
+}
+.waitlist input{
+  flex:1;background:transparent;color:var(--cream);
+  border:none;padding:18px 22px;font-family:'Archivo',sans-serif;font-size:14px;
+  outline:none;letter-spacing:.05em;
+}
+.waitlist input::placeholder{color:rgba(242,234,219,.4)}
+.waitlist button{
+  background:var(--taxi);color:var(--ink);padding:0 28px;
+  font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;
+  transition:.2s;
+}
+.waitlist button:hover{background:var(--cream)}
+.learn-bullets{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:70px;
+  text-align:left;
+}
+@media (max-width:780px){.learn-bullets{grid-template-columns:1fr}}
+.learn-bullets .lb{
+  padding:28px 24px;border:1px solid rgba(242,234,219,.15);
+  background:rgba(242,234,219,.03);
+  transition:.3s;
+}
+.learn-bullets .lb:hover{border-color:var(--taxi);transform:translateY(-4px)}
+.learn-bullets .n{font-family:'Fraunces',serif;font-style:italic;font-weight:300;font-size:52px;color:var(--taxi);line-height:1}
+.learn-bullets h5{font-family:'Fraunces',serif;font-weight:400;font-size:22px;margin:12px 0 6px;letter-spacing:-.01em}
+.learn-bullets p{font-size:13.5px;line-height:1.6;color:rgba(242,234,219,.65)}
+
+/* ========= CONTACT / FOOTER ========= */
+footer{
+  background:var(--ink);color:var(--cream);
+  padding:120px 36px 50px;position:relative;overflow:hidden;
+}
+.foot-inner{max-width:1300px;margin:0 auto;position:relative;z-index:1}
+.foot-top{
+  display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:60px;margin-bottom:80px;
+}
+@media (max-width:900px){.foot-top{grid-template-columns:1fr;gap:50px}}
+.foot-top h3{
+  font-family:'Fraunces',serif;font-weight:300;
+  font-size:clamp(40px,5vw,80px);line-height:.95;letter-spacing:-.03em;
+  font-variation-settings:"opsz" 144,"SOFT" 100;
+}
+.foot-top h3 em{font-style:italic;color:var(--taxi)}
+.foot-map{
+  position:relative;aspect-ratio:1/1;max-width:320px;
+}
+.foot-map svg{width:100%;height:100%}
+.foot-map .pin-label{
+  position:absolute;font-family:'Caveat',cursive;font-size:20px;color:var(--taxi);
+  top:52%;left:56%;transform:rotate(-4deg);
+}
+.foot-links h6,.foot-news h6{
+  font-size:11px;letter-spacing:.24em;text-transform:uppercase;font-weight:700;
+  color:var(--taxi);margin-bottom:18px;
+}
+.foot-links ul{list-style:none;font-family:'Fraunces',serif;font-style:italic;font-weight:300;font-size:22px;line-height:1.6}
+.foot-links a:hover{color:var(--taxi)}
+.foot-news p{font-size:14px;line-height:1.6;color:rgba(242,234,219,.7);margin-bottom:16px}
+.foot-news .waitlist{max-width:none}
+.foot-bottom{
+  padding-top:40px;border-top:1px solid rgba(242,234,219,.15);
+  display:flex;justify-content:space-between;align-items:flex-end;gap:20px;
+  font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:600;
+  color:rgba(242,234,219,.55);
+  flex-wrap:wrap;
+}
+.foot-big{
+  font-family:'Fraunces',serif;font-weight:200;font-style:italic;
+  font-size:clamp(100px,22vw,360px);
+  line-height:.8;letter-spacing:-.04em;
+  color:rgba(242,234,219,.08);
+  white-space:nowrap;
+  pointer-events:none;
+  position:absolute;bottom:-40px;left:-20px;right:0;z-index:0;
+  font-variation-settings:"opsz" 144,"SOFT" 100;
+}
+
+.goose-egg{
+  position:fixed;bottom:30px;right:30px;z-index:50;
+  width:58px;height:58px;background:var(--taxi);
+  border-radius:50%;display:grid;place-items:center;
+  border:1px solid var(--ink);box-shadow:var(--shadow-hard);
+  transition:transform .25s;font-size:28px;
+  cursor:none;
+}
+.goose-egg:hover{transform:rotate(-10deg) scale(1.08)}
+.goose-egg .count{
+  position:absolute;bottom:-6px;right:-6px;
+  background:var(--red);color:var(--cream);
+  font-size:10px;min-width:20px;height:20px;border-radius:50%;
+  display:grid;place-items:center;font-weight:700;
+  font-family:'Archivo',sans-serif;letter-spacing:0;
+  opacity:0;transition:.25s;
+}
+.goose-egg.clicked .count{opacity:1}
+.honk-toast{
+  position:fixed;bottom:100px;right:30px;z-index:51;
+  background:var(--ink);color:var(--cream);
+  padding:10px 16px;font-family:'Caveat',cursive;font-size:20px;
+  border:1px solid var(--taxi);
+  transform:translateY(20px);opacity:0;transition:.25s;
+  pointer-events:none;
+}
+.honk-toast.show{transform:translateY(0);opacity:1}
+
+/* ========= REVEAL ANIMATIONS ========= */
+.reveal{opacity:0;transform:translateY(40px);transition:opacity .9s cubic-bezier(.2,.8,.2,1), transform .9s cubic-bezier(.2,.8,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation:none!important;transition:none!important}
+  .reveal{opacity:1;transform:none}
+  body{cursor:auto}
+  .cursor-dot,.cursor-ring{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- CUSTOM CURSOR -->
+<div class="cursor-ring" id="cursorRing"></div>
+<div class="cursor-dot" id="cursorDot"></div>
+<div class="cursor-label" id="cursorLabel">honk</div>
+
+<!-- NAV -->
+<nav class="top">
+  <a href="#top" class="logo">Grizzati <span style="color:var(--taxi)">🪿</span></a>
+  <ul>
+    <li><a href="#about">About</a></li>
+    <li><a href="#gallery">Works</a></li>
+    <li><a href="#teaching">Teaching</a></li>
+    <li><a href="#book">Book</a></li>
+    <li><a href="#learn">Learn</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="top">
+  <canvas class="hero-canvas" id="heroCanvas"></canvas>
+  <div class="hero-loading" id="heroLoading">travelling<span>...</span></div>
+
+  <div style="position:relative;z-index:3;display:flex;justify-content:space-between;font-size:11px;letter-spacing:.22em;text-transform:uppercase;font-weight:600;color:var(--ink);opacity:.7;flex-wrap:wrap;gap:14px">
+    <span>Athens · Greece · 37.98°N</span>
+    <span>Mad Goose Studio · Est. at some point when the ouzo hit right</span>
+  </div>
+
+  <h1 class="hero-type" aria-label="GRIZZATI">
+    <span class="g-1">G</span><span class="g-3">ri</span><span class="g-2">z</span><span class="g-3">za</span><span class="g-1">t</span><span class="g-3">i</span>
+    <span class="g-sub">— art born in chaos &amp; goose rage —</span>
+  </h1>
+
+  <div class="hero-tagline">
+    she's unspooled. click to give her a shove —<br>
+    she'll bounce, she'll come back.
+  </div>
+
+  <div class="hero-meta">
+    <span>№ 01 &middot; The Studio</span>
+    <span class="scroll-cue">scroll <span class="line"></span> deeper</span>
+    <span>2025 — present</span>
+  </div>
+
+  <svg class="goose-waddle" viewBox="0 0 64 64" aria-hidden="true">
+    <ellipse cx="32" cy="38" rx="18" ry="13" fill="#F2EADB"/>
+    <circle cx="48" cy="24" r="9" fill="#F2EADB"/>
+    <path d="M48 18 C 48 12, 56 12, 57 18 L 52 22 Z" fill="#F2C14E"/>
+    <circle cx="49.5" cy="22" r="1.4" fill="#0D0C0A"/>
+    <path d="M16 30 L 8 28 L 14 36 Z" fill="#F2EADB"/>
+    <path d="M28 48 L 30 56 L 26 56 Z" fill="#F2C14E"/>
+    <path d="M36 48 L 38 56 L 34 56 Z" fill="#F2C14E"/>
+  </svg>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span>
+      <em>miniature cities</em> <span class="dot"></span>
+      <em>urban decay</em> <span class="star">✶</span>
+      <em>tiny kiosks</em> <span class="dot"></span>
+      <em>spray &amp; scissors</em> <span class="star">✶</span>
+      <em>honk honk</em> <span class="dot"></span>
+      <em>athens forever</em> <span class="star">✶</span>
+      <em>miniature cities</em> <span class="dot"></span>
+      <em>urban decay</em> <span class="star">✶</span>
+      <em>tiny kiosks</em> <span class="dot"></span>
+      <em>spray &amp; scissors</em> <span class="star">✶</span>
+      <em>honk honk</em> <span class="dot"></span>
+      <em>athens forever</em> <span class="star">✶</span>
+    </span>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section class="about" id="about">
+  <div class="about-inner">
+    <div class="about-eyebrow reveal">
+      <span class="num">№ 02</span>
+      <span>The Artist · Field notes from a workbench</span>
+    </div>
+
+    <div class="about-grid">
+      <div>
+        <h2 class="reveal">
+          I grew up inside a city <em>already mid-shout.</em><br>
+          So I started <span class="cross">miniaturizing</span> <em>building</em> the shout back. Tiny.
+        </h2>
+
+        <p class="pull reveal">
+          "Everything I make is a <b>love letter</b> to something ugly. The shuttered kiosk. The phone booth nobody calls. The cigarette machine covered in stickers. I want you to look closer at the things your eye slides over."
+        </p>
+
+        <div class="about-body reveal">
+          <p>My name is Grizzati. I live in Athens. I work under the name MAD GOOSE STUDIO because I once got cornered by an actual goose outside my grandmother's village and decided I respected it more than most humans. Every sculpture I make is palm-sized, stubbornly detailed, and a little bit pissed off.</p>
+          <p>I carve, paint, weather, and stick. I use epoxy and nail polish and dust I scrape off real Athenian sidewalks. A piece takes between forty and two hundred hours. I've ruined more fingertips than I can count. I make things that look like they've survived a winter outside, even when they've lived their whole short life on my desk.</p>
+          <p>I also teach. I run seminars. I take 1-on-1 bookings for people who want to make something tiny and weird with me. And next year there's a whole platform coming so you can do this at home, in your pajamas, with a goose mug of tea.</p>
+        </div>
+      </div>
+
+      <aside class="about-side">
+        <div class="marginalia m1">← this one was made at 3am<br>no sleep, only goose</div>
+
+        <div class="photo-frame reveal">
+          <div class="photo">
+            <svg viewBox="0 0 300 360" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="300" height="360" fill="#E8A9A0"/>
+              <circle cx="150" cy="130" r="55" fill="#F2EADB"/>
+              <rect x="95" y="180" width="110" height="140" rx="20" fill="#1A1915"/>
+              <rect x="105" y="200" width="90" height="8" fill="#F2C14E"/>
+              <rect x="105" y="220" width="70" height="8" fill="#F2EADB"/>
+              <circle cx="132" cy="120" r="4" fill="#0D0C0A"/>
+              <circle cx="168" cy="120" r="4" fill="#0D0C0A"/>
+              <path d="M135 145 Q 150 155 165 145" stroke="#0D0C0A" stroke-width="3" fill="none"/>
+              <path d="M90 80 Q 150 30 210 80 Q 200 60 150 55 Q 100 60 90 80" fill="#1A1915"/>
+              <text x="150" y="350" text-anchor="middle" font-family="Caveat" font-size="14" fill="#0D0C0A">studio self-portrait · iii.24</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="photo-frame alt reveal">
+          <div class="photo" style="background:linear-gradient(160deg,#F2C14E 0,#D13A2F 100%)">
+            <svg viewBox="0 0 300 360" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect x="60" y="80" width="180" height="240" fill="#D13A2F" stroke="#0D0C0A" stroke-width="3"/>
+              <rect x="75" y="100" width="150" height="180" fill="#1A1915"/>
+              <rect x="85" y="115" width="130" height="65" fill="#F2EADB" opacity=".9"/>
+              <rect x="85" y="195" width="130" height="40" fill="#0D0C0A"/>
+              <text x="150" y="225" text-anchor="middle" font-family="Archivo" font-size="18" font-weight="900" fill="#F2C14E">TELEPHONE</text>
+              <circle cx="150" cy="265" r="10" fill="#F2C14E"/>
+              <path d="M80 75 L 240 70 L 240 88 L 80 92 Z" fill="#0D0C0A"/>
+              <path d="M100 320 Q 120 310 140 325 T 180 320" stroke="#B69EDE" stroke-width="4" fill="none" stroke-linecap="round"/>
+              <text x="150" y="345" text-anchor="middle" font-family="Caveat" font-size="13" fill="#F2EADB">work in progress, kind of.</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="marginalia m2" style="top:auto;bottom:220px;left:-30px">↑ the booth!! still wet here</div>
+
+        <div class="obsession reveal">
+          <h4>Currently obsessed with →</h4>
+          <ul>
+            <li><span>listening</span><span>Aurora · The Gods We Can Touch (on loop)</span></li>
+            <li><span>reading</span><span>Calvino · Invisible Cities</span></li>
+            <li><span>eating</span><span>spanakopita from the corner shop</span></li>
+            <li><span>hoarding</span><span>bottle caps. like, hundreds.</span></li>
+            <li><span>avoiding</span><span>emails. sorry.</span></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- GALLERY -->
+<section class="gallery" id="gallery">
+  <div class="gallery-inner">
+    <div class="gallery-head reveal">
+      <h2>The <em>Works</em> —<br>a little city<br>on a shelf.</h2>
+      <div class="gallery-filters">
+        <button class="active">All</button>
+        <button>Urban Miniatures</button>
+        <button>Storefronts</button>
+        <button>Street Objects</button>
+        <button>Kiosks</button>
+        <button>Phone Booths</button>
+      </div>
+    </div>
+
+    <div class="masonry reveal" id="masonry"></div>
+
+    <p style="text-align:center;margin-top:60px;color:rgba(242,234,219,.5);font-family:'Caveat',cursive;font-size:22px;transform:rotate(-1deg)">
+      more on instagram &mdash; @madgoosestudio &mdash; updated when the light's good
+    </p>
+  </div>
+</section>
+
+<!-- PATATAK -->
+<section class="patatak" id="patatak">
+  <div class="patatak-inner">
+    <div class="patatak-visual reveal">
+      <svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.5" fill="#F2C14E" opacity=".4"/>
+          </pattern>
+        </defs>
+        <rect width="500" height="500" fill="#1A1915"/>
+        <rect width="500" height="500" fill="url(#dots)"/>
+        <circle cx="160" cy="200" r="90" fill="#D13A2F"/>
+        <circle cx="260" cy="260" r="70" fill="#F2C14E"/>
+        <circle cx="330" cy="170" r="55" fill="#B69EDE"/>
+        <path d="M 80 340 Q 250 280 420 360" stroke="#E9A9B1" stroke-width="10" fill="none" stroke-linecap="round"/>
+        <text x="250" y="440" text-anchor="middle" font-family="Fraunces" font-style="italic" font-size="56" fill="#F2EADB" letter-spacing="-2">patatak</text>
+        <text x="250" y="465" text-anchor="middle" font-family="Archivo" font-size="11" fill="#F2EADB" letter-spacing="6">A CREATIVE STUDIO, ATHENS</text>
+      </svg>
+    </div>
+
+    <div>
+      <div class="label reveal">№ 04 — Where I make things with my people</div>
+      <h3 class="reveal"><em>Patatak</em> is the collective<br>I call <span class="under">home</span> when I'm not<br>hunched over a tweezer.</h3>
+      <p class="reveal">It's a creative studio where a handful of stubborn brains make weird, good work together — illustrations, brand identity, art direction, the occasional thing that has no name yet. When a client wants something bigger than one pair of hands can hold, I bring it here. We drink too much coffee and it ends up beautiful.</p>
+      <a href="#" class="link reveal">Visit Patatak</a>
+    </div>
+  </div>
+</section>
+
+<!-- TEACHING -->
+<section class="teaching" id="teaching">
+  <div class="teaching-inner">
+    <div class="teaching-head reveal">
+      <div class="label">№ 05 — Seminars, workshops, honks of wisdom</div>
+      <h2>Come learn to<br>build a tiny <em>world.</em></h2>
+    </div>
+
+    <div class="flyers reveal">
+      <div class="flyer f1">
+        <div>
+          <div class="f-date">Sat 17 May · 11:00</div>
+          <div class="f-title" style="margin-top:14px"><em>Tiny</em> Kiosk<br>Bootcamp</div>
+        </div>
+        <div class="f-art">
+          <svg viewBox="0 0 200 160" width="80%" height="80%">
+            <rect x="30" y="40" width="140" height="90" fill="#0D0C0A"/>
+            <rect x="38" y="48" width="124" height="60" fill="#F2EADB"/>
+            <rect x="30" y="30" width="140" height="14" fill="#D13A2F"/>
+            <text x="100" y="42" text-anchor="middle" font-size="9" font-family="Archivo" font-weight="900" fill="#F2EADB">ΠΕΡΙΠΤΕΡΟ</text>
+            <circle cx="70" cy="78" r="6" fill="#D13A2F"/>
+            <circle cx="100" cy="78" r="6" fill="#F2C14E"/>
+            <circle cx="130" cy="78" r="6" fill="#B69EDE"/>
+          </svg>
+        </div>
+        <div class="f-row f-foot">
+          <span>Athens · 1 day</span>
+          <span class="pill">€120</span>
+        </div>
+      </div>
+
+      <div class="flyer f2">
+        <div>
+          <div class="f-date">Sun 08 Jun · 14:00</div>
+          <div class="f-title" style="margin-top:14px">Graffiti<br><em>Weathering</em><br>Masterclass</div>
+        </div>
+        <div class="f-art">
+          <svg viewBox="0 0 200 160" width="80%" height="80%">
+            <rect x="20" y="20" width="160" height="120" fill="#F2EADB"/>
+            <path d="M30 60 Q 60 40 100 60 T 170 55" stroke="#D13A2F" stroke-width="8" fill="none"/>
+            <path d="M40 90 Q 80 70 120 85 T 180 95" stroke="#B69EDE" stroke-width="6" fill="none"/>
+            <circle cx="50" cy="115" r="10" fill="#F2C14E" opacity=".8"/>
+            <circle cx="120" cy="120" r="14" fill="#0D0C0A" opacity=".6"/>
+          </svg>
+        </div>
+        <div class="f-row f-foot">
+          <span>Online · 3 hrs</span>
+          <span class="pill" style="background:var(--cream);color:var(--red)">€65</span>
+        </div>
+      </div>
+
+      <div class="flyer f3">
+        <div>
+          <div class="f-date">Sat 28 Jun · 10:00</div>
+          <div class="f-title" style="margin-top:14px"><em>Phone</em> Booth<br>Deep-Dive</div>
+        </div>
+        <div class="f-art">
+          <svg viewBox="0 0 200 160" width="70%" height="80%">
+            <rect x="70" y="20" width="60" height="120" fill="#D13A2F"/>
+            <rect x="78" y="28" width="44" height="70" fill="#1A1915"/>
+            <rect x="84" y="34" width="32" height="30" fill="#F2EADB" opacity=".9"/>
+            <text x="100" y="80" text-anchor="middle" font-size="7" fill="#F2C14E" font-family="Archivo" font-weight="900">TEL</text>
+            <path d="M 70 15 L 130 12 L 130 25 L 70 28 Z" fill="#0D0C0A"/>
+          </svg>
+        </div>
+        <div class="f-row f-foot">
+          <span>Athens · 2 days</span>
+          <span class="pill">€220</span>
+        </div>
+      </div>
+
+      <div class="flyer f4">
+        <div>
+          <div class="f-date">Sat 12 Jul · 11:00</div>
+          <div class="f-title" style="margin-top:14px">Intro to<br><em>Sticker</em> Rage</div>
+        </div>
+        <div class="f-art">
+          <svg viewBox="0 0 200 160" width="85%" height="80%">
+            <rect x="30" y="30" width="40" height="40" fill="#F2C14E" transform="rotate(-8 50 50)"/>
+            <rect x="90" y="40" width="50" height="40" fill="#D13A2F" transform="rotate(6 115 60)"/>
+            <rect x="50" y="80" width="45" height="45" fill="#B69EDE" transform="rotate(-4 72 102)"/>
+            <rect x="120" y="90" width="50" height="40" fill="#E9A9B1" transform="rotate(10 145 110)"/>
+          </svg>
+        </div>
+        <div class="f-row f-foot">
+          <span>Online · 2 hrs</span>
+          <span class="pill" style="background:var(--taxi);color:var(--ink)">€45</span>
+        </div>
+      </div>
+
+      <div class="flyer f5">
+        <div>
+          <div class="f-date">Sun 03 Aug · 16:00</div>
+          <div class="f-title" style="margin-top:14px">Hydrants &amp;<br><em>Street</em> Objects</div>
+        </div>
+        <div class="f-art">
+          <svg viewBox="0 0 200 160" width="70%" height="80%">
+            <rect x="85" y="50" width="30" height="70" fill="#D13A2F"/>
+            <rect x="80" y="40" width="40" height="12" fill="#D13A2F"/>
+            <circle cx="100" cy="40" r="10" fill="#A02418"/>
+            <rect x="70" y="70" width="15" height="8" fill="#A02418"/>
+            <rect x="115" y="70" width="15" height="8" fill="#A02418"/>
+            <rect x="60" y="120" width="80" height="6" fill="#0D0C0A"/>
+          </svg>
+        </div>
+        <div class="f-row f-foot">
+          <span>Athens · 1 day</span>
+          <span class="pill">€120</span>
+        </div>
+      </div>
+
+      <div class="flyer f6">
+        <div>
+          <div class="f-date">Sat 30 Aug · 11:00</div>
+          <div class="f-title" style="margin-top:14px">Making <em>Light</em><br>(lit signs workshop)</div>
+        </div>
+        <div class="f-art">
+          <svg viewBox="0 0 200 160" width="85%" height="80%">
+            <rect x="40" y="50" width="120" height="60" fill="#0D0C0A" rx="6"/>
+            <text x="100" y="88" text-anchor="middle" font-family="Fraunces" font-style="italic" font-size="26" fill="#F2C14E">open</text>
+            <circle cx="40" cy="50" r="4" fill="#F2C14E"/>
+            <circle cx="160" cy="50" r="4" fill="#F2C14E"/>
+            <circle cx="40" cy="110" r="4" fill="#F2C14E"/>
+            <circle cx="160" cy="110" r="4" fill="#F2C14E"/>
+          </svg>
+        </div>
+        <div class="f-row f-foot">
+          <span>Athens · 1 day</span>
+          <span class="pill">€140</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="testimonials reveal">
+      <div class="testi">
+        "I walked in scared of glue guns and walked out with a tiny kiosk I named after my late cat. I have never been happier."
+        <small>— Eleni, April seminar</small>
+      </div>
+      <div class="testi">
+        "Grizzati teaches like she sculpts: patiently, a little bit feral, and she makes you believe you can do the impossible thing."
+        <small>— Marco, July workshop</small>
+      </div>
+      <div class="testi">
+        "10/10 would honk again. Also my fire hydrant now lives on my bookshelf and my partner is jealous."
+        <small>— Stavroula, last October</small>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BOOK -->
+<section class="book" id="book">
+  <div class="book-inner">
+    <div>
+      <div class="label reveal">№ 06 — 1-on-1 bookings</div>
+      <h2 class="reveal">Just <em>you, me,</em><br>and a very<br>small world.</h2>
+      <p class="lead reveal">Book a private session. I'll guide you through building a miniature of your choosing — your childhood kiosk, your corner shop, your weird favourite street object. You bring a reference photo and an open afternoon. I bring every tool I own and probably snacks.</p>
+
+      <ul class="session-list reveal">
+        <li>Sessions run 2 or 4 hours. We go as deep as you like.</li>
+        <li>In-studio (Athens) or via video call for distant hands.</li>
+        <li>All tools &amp; materials provided. Bring only reference &amp; curiosity.</li>
+        <li>You leave with a piece you made and know how to keep making.</li>
+      </ul>
+
+      <div class="tiers reveal">
+        <div class="tier">
+          <h5>Short honk</h5>
+          <div class="price"><sup>€</sup>90</div>
+          <ul>
+            <li>2-hour session</li>
+            <li>One small object</li>
+            <li>All materials</li>
+            <li>Photos to take home</li>
+          </ul>
+        </div>
+        <div class="tier">
+          <h5>Full honk</h5>
+          <div class="price"><sup>€</sup>180</div>
+          <ul>
+            <li>4-hour deep-dive</li>
+            <li>One complex piece</li>
+            <li>Custom weathering kit</li>
+            <li>Lunch on me</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="booking-widget reveal">
+      <h4>Pick a day →</h4>
+      <div class="cal-mock">
+        <div class="hdr">
+          <button style="font-size:20px">‹</button>
+          <span>May 2026</span>
+          <button style="font-size:20px">›</button>
+        </div>
+        <div class="week"><div>mon</div><div>tue</div><div>wed</div><div>thu</div><div>fri</div><div>sat</div><div>sun</div></div>
+        <div class="row">
+          <div class="d booked">28</div><div class="d booked">29</div><div class="d booked">30</div>
+          <div class="d available">1</div><div class="d available">2</div><div class="d available">3</div><div class="d booked">4</div>
+        </div>
+        <div class="row">
+          <div class="d available">5</div><div class="d available">6</div><div class="d booked">7</div>
+          <div class="d available">8</div><div class="d pick">9</div><div class="d available">10</div><div class="d booked">11</div>
+        </div>
+        <div class="row">
+          <div class="d available">12</div><div class="d available">13</div><div class="d booked">14</div>
+          <div class="d available">15</div><div class="d available">16</div><div class="d available">17</div><div class="d booked">18</div>
+        </div>
+        <div class="row">
+          <div class="d available">19</div><div class="d booked">20</div><div class="d available">21</div>
+          <div class="d available">22</div><div class="d available">23</div><div class="d available">24</div><div class="d booked">25</div>
+        </div>
+        <div class="row">
+          <div class="d available">26</div><div class="d available">27</div><div class="d available">28</div>
+          <div class="d available">29</div><div class="d available">30</div><div class="d available">31</div><div class="d booked">1</div>
+        </div>
+      </div>
+      <button type="button" class="honk-btn" id="honkBookBtn" data-cursor="honk">
+        <span>Honk to book</span>
+        <span aria-hidden="true">🪿</span>
+      </button>
+      <audio id="honkBookFx" preload="auto" aria-hidden="true" style="width:0;height:0;position:absolute;overflow:hidden;clip:rect(0,0,0,0)">
+        <source src="sounds/honk.mp3" type="audio/mpeg" />
+      </audio>
+      <p style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-top:14px;opacity:.55;text-align:center">
+        opens a real calendly link · a confirmation honk follows
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- LEARN (coming soon) -->
+<section class="learn" id="learn">
+  <div class="learn-inner">
+    <div class="kicker reveal"><span class="pulse"></span> Coming · Early 2027</div>
+    <h2 class="reveal">Learn with<br><em>Grizzati.</em></h2>
+    <p class="learn-sub reveal">A subscription video platform where I teach you, slowly and in full, how to build a miniature world of your own. Weathering, graffiti, lighting, storefront signs, tiny neon, stickers that age correctly. Your pajamas are welcome.</p>
+
+    <form class="waitlist reveal" onsubmit="event.preventDefault();this.querySelector('button').textContent='honked ✓';this.querySelector('input').value=''">
+      <input type="email" placeholder="your email, for early access" required />
+      <button type="submit">Join waitlist</button>
+    </form>
+
+    <div class="learn-bullets">
+      <div class="lb reveal">
+        <div class="n">01</div>
+        <h5>Miniature fundamentals</h5>
+        <p>Materials, tools, scale, armatures. The first five pieces you'll make with me, from nothing to something you're proud of.</p>
+      </div>
+      <div class="lb reveal">
+        <div class="n">02</div>
+        <h5>Painting &amp; weathering</h5>
+        <p>How to make paint look like it's survived a Greek summer. Layering, salt washes, real dust, fake rust, honest grime.</p>
+      </div>
+      <div class="lb reveal">
+        <div class="n">03</div>
+        <h5>Signs, neon &amp; graffiti</h5>
+        <p>Hand-lettering at scale, tiny sticker design, lit signs with LEDs, graffiti that reads like the real thing. A whole module on fonts.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER / CONTACT -->
+<footer id="contact">
+  <div class="foot-big" aria-hidden="true">Mad Goose</div>
+  <div class="foot-inner">
+    <div class="foot-top">
+      <div>
+        <h3 class="reveal">Let's make<br>something <em>small</em><br>together.</h3>
+        <p class="reveal" style="margin-top:20px;max-width:40ch;line-height:1.6;color:rgba(242,234,219,.7)">
+          Commissions, collaborations, interviews, a coffee if you're in Athens and promise not to judge my paint-stained hands — my inbox is always open.
+        </p>
+        <p class="reveal" style="margin-top:16px;font-family:'Fraunces',serif;font-style:italic;font-size:26px">
+          hello@madgoose.studio
+        </p>
+      </div>
+
+      <div class="foot-links reveal">
+        <h6>Find the goose</h6>
+        <ul>
+          <li><a href="#">Instagram ↗</a></li>
+          <li><a href="#">TikTok ↗</a></li>
+          <li><a href="#">Pinterest ↗</a></li>
+          <li><a href="#">Patatak studio ↗</a></li>
+          <li><a href="#">Press kit ↓</a></li>
+        </ul>
+      </div>
+
+      <div class="foot-news reveal">
+        <h6>Dispatches from the Goose</h6>
+        <p>One short letter a month. New pieces, workshop dates, occasional feelings about kiosks. No spam. Never.</p>
+        <form class="waitlist" onsubmit="event.preventDefault();this.querySelector('button').textContent='honked ✓';this.querySelector('input').value=''">
+          <input type="email" placeholder="your email" required />
+          <button type="submit">Subscribe</button>
+        </form>
+
+        <div class="foot-map reveal" style="margin-top:36px">
+          <svg viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg">
+            <rect width="320" height="320" fill="none"/>
+            <path d="M20 180 Q 80 120 150 140 T 300 160 L 300 280 L 20 280 Z" fill="none" stroke="#F2EADB" stroke-width="1" opacity=".3"/>
+            <path d="M40 100 Q 100 80 160 100 T 280 120" fill="none" stroke="#F2EADB" stroke-width="1" opacity=".3"/>
+            <path d="M60 40 Q 150 60 260 50" fill="none" stroke="#F2EADB" stroke-width="1" opacity=".3"/>
+            <path d="M20 160 Q 120 180 180 160 T 300 170" stroke="#F2C14E" stroke-width="2" fill="none"/>
+            <path d="M160 20 L 170 300" stroke="#F2C14E" stroke-width="2" fill="none" opacity=".5"/>
+            <path d="M40 240 Q 160 200 280 240" stroke="#F2C14E" stroke-width="1.5" fill="none" opacity=".6"/>
+            <polygon points="130,180 180,180 195,165 145,160" fill="#D13A2F" opacity=".6"/>
+            <rect x="150" y="165" width="4" height="10" fill="#D13A2F"/>
+            <rect x="160" y="165" width="4" height="10" fill="#D13A2F"/>
+            <rect x="170" y="165" width="4" height="10" fill="#D13A2F"/>
+            <circle cx="180" cy="170" r="18" fill="#F2C14E" opacity=".25"/>
+            <circle cx="180" cy="170" r="10" fill="none" stroke="#F2C14E" stroke-width="2"/>
+            <circle cx="180" cy="170" r="4" fill="#F2C14E"/>
+            <path d="M180 172 L 178 190 L 182 190 Z" fill="#F2C14E"/>
+            <text x="20" y="315" font-family="Caveat" font-size="14" fill="#F2EADB" opacity=".6">athens · on the good side of the hill</text>
+          </svg>
+          <span class="pin-label">the studio ↖</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot-bottom">
+      <span>© 2026 Grizzati · Mad Goose Studio · Athens, GR</span>
+      <span>designed, sculpted, honked at by G.</span>
+      <span>v 1.1 · tardis edition</span>
+    </div>
+  </div>
+</footer>
+
+<!-- EASTER EGG GOOSE -->
+<button class="goose-egg" id="gooseEgg" data-cursor="click me?" aria-label="secret goose">
+  🪿
+  <span class="count" id="gooseCount">1</span>
+</button>
+<div class="honk-toast" id="honkToast">honk.</div>
+
+<script>
+/* ============================================================
+   HEADER MODEL CONFIG — tweak these for your GLB
+   ============================================================ */
+const MODEL = {
+  path: 'assets/models/header.glb',   // where your GLB lives
+  countDesktop: 5,                    // how many copies drift on wide viewports
+  countMobile: 3,                     // how many on narrow / mobile
+  targetHeight: 2.6,                  // world units the model is scaled to (smaller → more room to drift)
+  rotation: [0, 0, 0],                // radians, applied after auto-center
+  position: [0, 0, 0],                // offset from origin
+  baseZ: -2.0,                        // how far behind origin the booth floats
+  phaseEvery: 9,                      // seconds between phase-shift events
+  glowColor: 0xF2C14E,                // taxi yellow
+  glowIntensity: 1.2,                 // base intensity of the halo light
+  speed: 0.035,                       // magnitude of the drift velocity
+};
+
+/* ============================================================
+   CUSTOM CURSOR
+   ============================================================ */
+(function(){
+  if (matchMedia('(pointer:coarse)').matches) return;
+  const dot = document.getElementById('cursorDot');
+  const ring = document.getElementById('cursorRing');
+  const label = document.getElementById('cursorLabel');
+
+  let mx = window.innerWidth/2, my = window.innerHeight/2;
+  let rx = mx, ry = my;
+
+  document.addEventListener('pointermove', e => {
+    mx = e.clientX; my = e.clientY;
+    dot.style.left = mx+'px'; dot.style.top = my+'px';
+    label.style.left = mx+'px'; label.style.top = my+'px';
+  });
+  document.addEventListener('pointerdown', ()=> ring.classList.add('press'));
+  document.addEventListener('pointerup',   ()=> ring.classList.remove('press'));
+
+  function loop(){
+    rx += (mx-rx)*0.18;
+    ry += (my-ry)*0.18;
+    ring.style.left = rx+'px'; ring.style.top = ry+'px';
+    requestAnimationFrame(loop);
+  }
+  loop();
+
+  document.querySelectorAll('a, button, .flyer, .tile').forEach(el => {
+    el.addEventListener('pointerenter', () => {
+      ring.classList.add('hover');
+      const l = el.getAttribute('data-cursor');
+      if (l){ label.textContent = l; label.classList.add('show'); }
+    });
+    el.addEventListener('pointerleave', () => {
+      ring.classList.remove('hover');
+      label.classList.remove('show');
+    });
+  });
+})();
+
+/* ============================================================
+   REVEAL ON SCROLL
+   ============================================================ */
+(function(){
+  const io = new IntersectionObserver(entries=>{
+    entries.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }});
+  }, { threshold:.12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+})();
+
+/* ============================================================
+   THREE.JS HEADER — GLB loader + TARDIS travel animation
+   ============================================================ */
+(function(){
+  const canvas = document.getElementById('heroCanvas');
+  const hero = canvas.parentElement;
+  const loadingEl = document.getElementById('heroLoading');
+  const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(hero.clientWidth, hero.clientHeight, false);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(34, hero.clientWidth/hero.clientHeight, 0.1, 100);
+  camera.position.set(0, 1.2, 15);
+  camera.lookAt(0, 0, -2);
+
+  /* --- LIGHTING: warm key, purple rim, pink fill + pulsing halo --- */
+  const amb = new THREE.AmbientLight(0xfff2d4, 0.55); scene.add(amb);
+
+  const key = new THREE.DirectionalLight(0xffd48a, 1.4);
+  key.position.set(5, 6, 6); key.castShadow = true;
+  key.shadow.mapSize.set(1024,1024);
+  key.shadow.camera.near = 0.5; key.shadow.camera.far = 20;
+  scene.add(key);
+
+  const rim = new THREE.DirectionalLight(0xb69ede, 0.9);
+  rim.position.set(-6, 3, -4); scene.add(rim);
+
+  const fill = new THREE.PointLight(0xe9a9b1, 0.7, 14);
+  fill.position.set(-3, 1, 4); scene.add(fill);
+
+  const pop = new THREE.PointLight(0xf2c14e, 0.6, 10);
+  pop.position.set(3, 3, 5); scene.add(pop);
+
+  // TARDIS halos — one per on-screen instance (built after GLB loads)
+  let halos = [];
+
+  // (no ground plane — the booth floats free)
+
+  /* --- SPACE DUST: particles drifting throughout the hero volume --- */
+  const dustGroup = new THREE.Group();
+  const DUST_COUNT = 260;
+  const dustGeom = new THREE.BufferGeometry();
+  const dustPos = new Float32Array(DUST_COUNT * 3);
+  const dustSeed = [];
+  for (let i=0;i<DUST_COUNT;i++){
+    const x = (Math.random()-0.5) * 16;
+    const y = (Math.random()-0.5) * 10;
+    const z = -2 + (Math.random()-0.5) * 6;
+    dustPos[i*3  ] = x;
+    dustPos[i*3+1] = y;
+    dustPos[i*3+2] = z;
+    dustSeed.push({ baseX:x, baseY:y, baseZ:z, speed: 0.15 + Math.random()*0.35, wob: Math.random()*Math.PI*2, amp: 0.2 + Math.random()*0.4 });
+  }
+  dustGeom.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+  const dustMat = new THREE.PointsMaterial({
+    size: 0.05, color: 0xfff4d6, transparent: true, opacity: 0.65,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const dust = new THREE.Points(dustGeom, dustMat);
+  dustGroup.add(dust);
+  scene.add(dustGroup);
+
+  /* --- PHASE RING: expanding ripple emitted during phase shift --- */
+  const ringGeom = new THREE.RingGeometry(0.5, 0.58, 64);
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: MODEL.glowColor, transparent: true, opacity: 0,
+    side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const phaseRing = new THREE.Mesh(ringGeom, ringMat);
+  // face the camera so the ring reads as a halo through space
+  phaseRing.rotation.x = 0;
+  scene.add(phaseRing);
+
+  /* --- BOUNCE RING: quick flash when hitting a wall --- */
+  const bounceRingMat = new THREE.MeshBasicMaterial({
+    color: MODEL.glowColor, transparent: true, opacity: 0,
+    side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const bounceRing = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.5, 48), bounceRingMat);
+  scene.add(bounceRing);
+
+  /* --- FLOCK: several GLB clones (desktop vs mobile count) --- */
+  let flock = [];
+  let framedModelRoot = null;
+  let modelMaterials = [];
+
+  function getHeroModelCount(){
+    return hero.clientWidth < 700 ? MODEL.countMobile : MODEL.countDesktop;
+  }
+
+  function prepRootMaterialsAndShadows(root){
+    root.traverse(obj => {
+      if (obj.isMesh && obj.material){
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        const m = obj.material;
+        if (Array.isArray(m)) m.forEach(x => { x.transparent = true; });
+        else m.transparent = true;
+      }
+    });
+  }
+
+  function refreshModelMaterialsList(){
+    const set = new Set();
+    flock.forEach(({ inner }) => {
+      inner.traverse(obj => {
+        if (obj.isMesh && obj.material){
+          const m = obj.material;
+          if (Array.isArray(m)) m.forEach(x => set.add(x));
+          else set.add(m);
+        }
+      });
+    });
+    modelMaterials = [...set];
+  }
+
+  function flockMidpoint(){
+    const v = new THREE.Vector3();
+    if (!flock.length) return v;
+    flock.forEach(({ holder }) => v.add(holder.position));
+    v.multiplyScalar(1 / flock.length);
+    return v;
+  }
+
+  function disposeFlockClones(){
+    flock.forEach(({ holder }) => {
+      scene.remove(holder);
+      holder.traverse(node => {
+        if (node.isMesh && node.geometry) node.geometry.dispose();
+      });
+    });
+    flock = [];
+    halos.forEach(h => scene.remove(h));
+    halos = [];
+  }
+
+  function buildFlock(){
+    if (!framedModelRoot) return;
+    disposeFlockClones();
+    updateBounds();
+    const n = getHeroModelCount();
+    const haloGain = 1 / Math.sqrt(n);
+    for (let i = 0; i < n; i++){
+      const root = framedModelRoot.clone(true);
+      prepRootMaterialsAndShadows(root);
+      const holder = new THREE.Group();
+      const inner = new THREE.Group();
+      holder.add(inner);
+      inner.add(root);
+      scene.add(holder);
+      const rx = (Math.random() * 2 - 1) * physics.bounds.x * 0.78;
+      const ry = (Math.random() * 2 - 1) * physics.bounds.y * 0.78;
+      holder.position.set(physics.basePos.x + rx, physics.basePos.y + ry, physics.basePos.z);
+      const ang = Math.random() * Math.PI * 2;
+      const sp = MODEL.speed * (0.5 + Math.random() * 1);
+      const vel = new THREE.Vector3(Math.cos(ang) * sp, Math.sin(ang) * sp * 0.72, 0);
+      flock.push({ holder, inner, vel });
+      const halo = new THREE.PointLight(MODEL.glowColor, MODEL.glowIntensity * 0.48 * haloGain, 7);
+      scene.add(halo);
+      halos.push(halo);
+    }
+    refreshModelMaterialsList();
+  }
+
+  let flockRebuildTimer = 0;
+  function scheduleFlockRebuild(){
+    if (!framedModelRoot) return;
+    clearTimeout(flockRebuildTimer);
+    flockRebuildTimer = setTimeout(() => {
+      const want = getHeroModelCount();
+      if (want !== flock.length) buildFlock();
+    }, 280);
+  }
+
+  function frameModel(obj3d){
+    // center visually at origin
+    const box = new THREE.Box3().setFromObject(obj3d);
+    const size = new THREE.Vector3(); box.getSize(size);
+    const center = new THREE.Vector3(); box.getCenter(center);
+    obj3d.position.sub(center);
+    // scale to target height
+    const scale = MODEL.targetHeight / Math.max(size.y, 0.0001);
+    obj3d.scale.setScalar(scale);
+    // apply configured rotation/offset
+    obj3d.rotation.set(...MODEL.rotation);
+    obj3d.position.add(new THREE.Vector3(...MODEL.position));
+  }
+
+  /* --- try loading GLB, fall back to procedural booth --- */
+  function markLoaded(){ loadingEl.classList.add('done'); }
+
+  function loadGLB(){
+    const candidates = [...new Set([MODEL.path, 'assets/models/header.glb', 'assets/header.glb'])];
+    let lastErr = null;
+
+    function loadValidatedArrayBuffer(ab, path, resolve, reject){
+      const head = new Uint8Array(ab, 0, 4);
+      const isZip = head[0] === 0x50 && head[1] === 0x4b;
+      const isGlb = head[0] === 0x67 && head[1] === 0x6c && head[2] === 0x54 && head[3] === 0x46;
+      if (isZip){
+        reject(new Error('ZIP_NOT_GLB'));
+        return;
+      }
+      if (!isGlb){
+        reject(new Error('BAD_GLTF_MAGIC'));
+        return;
+      }
+      const blob = new Blob([ab], { type: 'model/gltf-binary' });
+      const blobUrl = URL.createObjectURL(blob);
+      const loader = new THREE.GLTFLoader();
+      loader.load(
+        blobUrl,
+        gltf => {
+          URL.revokeObjectURL(blobUrl);
+          resolve({ scene: gltf.scene, usedPath: path });
+        },
+        undefined,
+        err => {
+          URL.revokeObjectURL(blobUrl);
+          reject(err);
+        }
+      );
+    }
+
+    function attempt(i){
+      if (i >= candidates.length) return Promise.reject(lastErr || new Error('GLB load failed'));
+      const path = candidates[i];
+      let url;
+      try { url = new URL(path, document.baseURI || window.location.href).href; }
+      catch { url = path; }
+      return fetch(url)
+        .then(r => {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.arrayBuffer();
+        })
+        .then(ab => new Promise((resolve, reject) => {
+          try {
+            loadValidatedArrayBuffer(ab, path, resolve, reject);
+          } catch (e) {
+            reject(e);
+          }
+        }))
+        .catch(err => {
+          lastErr = err;
+          return attempt(i + 1);
+        });
+    }
+    return attempt(0);
+  }
+
+  function buildFallbackBooth(){
+    // procedural graffiti phone booth (used when GLB not present)
+    const booth = new THREE.Group();
+
+    function makeGraffitiTexture({ base='#D13A2F', size=512 } = {}){
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = base; ctx.fillRect(0,0,size,size);
+      for (let i=0;i<80;i++){
+        ctx.fillStyle = `rgba(0,0,0,${Math.random()*0.15})`;
+        ctx.fillRect(Math.random()*size, Math.random()*size, Math.random()*8+1, Math.random()*200+20);
+      }
+      for (let i=0;i<40;i++){
+        ctx.fillStyle = `rgba(140,70,30,${Math.random()*0.35+0.1})`;
+        ctx.beginPath(); ctx.arc(Math.random()*size, Math.random()*size, Math.random()*25+5, 0, Math.PI*2); ctx.fill();
+      }
+      const gC = ['#F2C14E','#E9A9B1','#B69EDE','#0D0C0A','#F2EADB','#68D0B1'];
+      for (let i=0;i<5;i++){
+        ctx.save();
+        ctx.translate(Math.random()*size, Math.random()*size);
+        ctx.rotate((Math.random()-0.5)*0.8);
+        ctx.strokeStyle = gC[(Math.random()*gC.length)|0];
+        ctx.lineWidth = Math.random()*8+4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0,0);
+        for (let j=0;j<5;j++){
+          ctx.quadraticCurveTo((Math.random()-.5)*80,(Math.random()-.5)*80,(Math.random()-.5)*160,(Math.random()-.5)*60);
+        }
+        ctx.stroke(); ctx.restore();
+      }
+      const tags = ['honk','GRZ','1312','goose','ATH','mad','εδω','✱'];
+      for (let i=0;i<6;i++){
+        ctx.save();
+        ctx.translate(Math.random()*size, Math.random()*size);
+        ctx.rotate((Math.random()-0.5)*0.7);
+        ctx.font = `900 ${(Math.random()*40+30)|0}px 'Archivo', sans-serif`;
+        ctx.fillStyle = gC[(Math.random()*gC.length)|0]; ctx.globalAlpha = 0.85;
+        ctx.fillText(tags[(Math.random()*tags.length)|0], 0, 0);
+        ctx.restore();
+      }
+      for (let i=0;i<8;i++){
+        ctx.save();
+        const w = Math.random()*50+25, h = Math.random()*30+18;
+        ctx.translate(Math.random()*size, Math.random()*size);
+        ctx.rotate((Math.random()-0.5)*0.9);
+        ctx.fillStyle = gC[(Math.random()*gC.length)|0];
+        ctx.fillRect(-w/2,-h/2,w,h);
+        ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 1;
+        ctx.strokeRect(-w/2,-h/2,w,h);
+        ctx.restore();
+      }
+      const tex = new THREE.CanvasTexture(c); tex.anisotropy = 8; return tex;
+    }
+    function makeSignTex(){
+      const c = document.createElement('canvas'); c.width=1024; c.height=256;
+      const ctx=c.getContext('2d');
+      ctx.fillStyle='#0D0C0A'; ctx.fillRect(0,0,1024,256);
+      ctx.fillStyle='#F2C14E'; ctx.font='900 150px Archivo,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('TELEPHONE',512,130);
+      return new THREE.CanvasTexture(c);
+    }
+
+    const frameMat = new THREE.MeshStandardMaterial({ color:0x0D0C0A, roughness:.8 });
+    const W = 1.6, H = 3.6, D = 0.12;
+    const walls = [0,1,2,3].map(()=> new THREE.MeshStandardMaterial({ map: makeGraffitiTexture({ base:'#C32E22' }), roughness:.85 }));
+    const side = (x,z,ry,mat) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(W,H,D), mat);
+      m.position.set(x,H/2,z); m.rotation.y = ry;
+      m.castShadow = true; m.receiveShadow = true;
+      booth.add(m);
+    };
+    side(0,-W/2,0,walls[0]);
+    side(-W/2,0,Math.PI/2,walls[1]);
+    side(W/2,0,Math.PI/2,walls[2]);
+    const fL = new THREE.Mesh(new THREE.BoxGeometry(.35,H,D), walls[3]);
+    fL.position.set(-W/2+.175,H/2,W/2); booth.add(fL);
+    const fR = new THREE.Mesh(new THREE.BoxGeometry(.35,H,D), walls[3]);
+    fR.position.set(W/2-.175,H/2,W/2); booth.add(fR);
+
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(W+.3,.35,W+.3), frameMat);
+    roof.position.y = H+.175; booth.add(roof);
+
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(W+.1,.5,.08),
+      new THREE.MeshStandardMaterial({ map:makeSignTex(), emissive:0xf2c14e, emissiveIntensity:.15 }));
+    sign.position.set(0,H+.6,W/2+.02); booth.add(sign);
+    const sign2 = sign.clone(); sign2.position.z = -W/2-.02; sign2.rotation.y = Math.PI; booth.add(sign2);
+
+    const base = new THREE.Mesh(new THREE.BoxGeometry(W+.2,.1,W+.2),
+      new THREE.MeshStandardMaterial({ color:0x1a1915, roughness:.9 }));
+    base.position.y = .05; booth.add(base);
+
+    return booth;
+  }
+
+  /* --- actually load something --- */
+  loadGLB()
+    .then(({ scene: modelScene, usedPath }) => {
+      console.log('[header] GLB loaded from', usedPath);
+      frameModel(modelScene);
+      prepRootMaterialsAndShadows(modelScene);
+      framedModelRoot = modelScene;
+      buildFlock();
+      markLoaded();
+    })
+    .catch(err => {
+      const msg = err && err.message ? err.message : String(err);
+      console.warn('[header] GLB load failed:', msg, '— using procedural fallback.');
+      if (msg === 'ZIP_NOT_GLB') {
+        console.warn('[header] The file is a ZIP archive (common with Sketchfab packs), not a raw .glb. Unzip it and put the actual .glb in assets/models/, or export “glTF Binary (.glb)” from Blender.');
+      }
+      if (msg === 'BAD_GLTF_MAGIC') {
+        console.warn('[header] File does not start with glTF binary magic — use a valid .glb export.');
+      }
+      if (location.protocol === 'file:') {
+        console.warn('[header] file:// often blocks .glb — use a local server (python3 -m http.server) and open http://localhost:…/index.html');
+      }
+      const booth = buildFallbackBooth();
+      frameModel(booth);
+      prepRootMaterialsAndShadows(booth);
+      framedModelRoot = booth;
+      buildFlock();
+      markLoaded();
+    });
+
+  /* --- CLICK TO SHOVE: push the booth around the space --- */
+  canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    // click point in NDC-ish (-0.5..0.5), y flipped
+    const nx = (e.clientX - rect.left) / rect.width  - 0.5;
+    const ny = -((e.clientY - rect.top) / rect.height - 0.5);
+    // shove direction is FROM the click TOWARDS centre — feels like flicking it
+    flock.forEach(inst => {
+      inst.vel.x += -nx * 0.06;
+      inst.vel.y += -ny * 0.06;
+      const speedCap = 0.09;
+      inst.vel.x = Math.max(-speedCap, Math.min(speedCap, inst.vel.x));
+      inst.vel.y = Math.max(-speedCap, Math.min(speedCap, inst.vel.y));
+    });
+    // small rotation kick so the shove feels physical
+    shoveKick.x = (Math.random()-0.5) * 0.05;
+    shoveKick.y = (Math.random()-0.5) * 0.05;
+    shoveKick.z = (Math.random()-0.5) * 0.05;
+    shoveKickT = 0.4;
+  });
+
+  /* --- RESPONSIVE --- */
+  function resize(){
+    const w = hero.clientWidth, h = hero.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w/h;
+    camera.position.z = w < 700 ? 18 : 15;
+    camera.updateProjectionMatrix();
+    updateBounds();
+    scheduleFlockRebuild();
+  }
+  window.addEventListener('resize', resize);
+
+  /* ==========================================================
+     PHYSICS — free-floating booth that bounces the walls
+     ==========================================================
+     The hero viewport at the booth's Z-depth is a rectangle.
+     We let the booth drift with velocity. When it crosses an
+     edge, we flip that axis' velocity — classic DVD-logo bounce.
+     If both axes cross on the same frame, that's a corner hit
+     and we trigger a full phase shift.
+  */
+  const physics = {
+    basePos: new THREE.Vector3(0, 0, MODEL.baseZ),
+    bounds: { x: 5, y: 3 },
+  };
+
+  function updateBounds(){
+    const d = camera.position.z - physics.basePos.z;
+    const visH = 2 * Math.tan(camera.fov * 0.5 * Math.PI / 180) * d;
+    const visW = visH * camera.aspect;
+    const pad = MODEL.targetHeight * 0.55;
+    physics.bounds.x = Math.max(visW * 0.5 - pad, 1);
+    physics.bounds.y = Math.max(visH * 0.5 - pad, 1);
+  }
+  updateBounds();
+  resize();
+
+  /* bounce effect state */
+  let haloBoostT = 0;       // seconds remaining on halo flash
+  let haloBoostAmt = 0;     // peak boost amount
+  const shoveKick = new THREE.Vector3();
+  let shoveKickT = 0;
+
+  function onBounce(inst, position, isCorner){
+    haloBoostT = isCorner ? 0.6 : 0.28;
+    haloBoostAmt = isCorner ? 5 : 2.2;
+
+    // emit a small ring from the bounce point (faces camera automatically)
+    bounceRing.position.copy(position);
+    bounceRing.scale.setScalar(1);
+    bounceRing.lookAt(camera.position);
+    bounceRingMat.opacity = isCorner ? 1 : 0.75;
+
+    // nudge velocity a hair so it doesn't get stuck in a perfect loop
+    inst.vel.x += (Math.random()-0.5) * 0.004;
+    inst.vel.y += (Math.random()-0.5) * 0.004;
+
+    // rotation kick
+    shoveKick.x = (Math.random()-0.5) * (isCorner ? 0.08 : 0.04);
+    shoveKick.y = (Math.random()-0.5) * (isCorner ? 0.08 : 0.04);
+    shoveKick.z = (Math.random()-0.5) * (isCorner ? 0.06 : 0.03);
+    shoveKickT = isCorner ? 0.7 : 0.35;
+  }
+
+  /* ==========================================================
+     TARDIS TRAVEL ANIMATION
+     ========================================================== */
+  const clock = new THREE.Clock();
+  let nextPhaseAt = MODEL.phaseEvery;
+  let phaseT = -1;
+  const phaseDur = 1.3;
+
+  // base rotation tumble — slow, always on
+  const tumble = new THREE.Vector3(0.0025, 0.004, 0.0012);
+
+  function tick(){
+    const t = clock.getElapsedTime();
+    const dt = Math.min(clock.getDelta() || 1/60, 1/30);
+
+    // --- FRICTION + motion per flock member ---
+    const cruise = MODEL.speed;
+    const k = 0.985;
+    flock.forEach(inst => {
+      const currentSpeed = Math.hypot(inst.vel.x, inst.vel.y);
+      if (currentSpeed > cruise * 1.2){
+        inst.vel.x *= k;
+        inst.vel.y *= k;
+      } else if (currentSpeed < cruise * 0.4){
+        inst.vel.x += (Math.random()-0.5) * 0.002;
+        inst.vel.y += (Math.random()-0.5) * 0.002;
+      }
+    });
+
+    const maxX = physics.basePos.x + physics.bounds.x;
+    const minX = physics.basePos.x - physics.bounds.x;
+    const maxY = physics.basePos.y + physics.bounds.y;
+    const minY = physics.basePos.y - physics.bounds.y;
+
+    flock.forEach((inst, idx) => {
+      inst.holder.position.add(inst.vel);
+      const pos = inst.holder.position;
+      let bx = false, by = false;
+      if (pos.x > maxX){ pos.x = maxX; inst.vel.x = -Math.abs(inst.vel.x); bx = true; }
+      else if (pos.x < minX){ pos.x = minX; inst.vel.x =  Math.abs(inst.vel.x); bx = true; }
+      if (pos.y > maxY){ pos.y = maxY; inst.vel.y = -Math.abs(inst.vel.y); by = true; }
+      else if (pos.y < minY){ pos.y = minY; inst.vel.y =  Math.abs(inst.vel.y); by = true; }
+      if (bx || by) onBounce(inst, pos, bx && by);
+      pos.z = physics.basePos.z + Math.sin(t * 0.4 + idx * 0.55) * 0.45;
+    });
+
+    const tumbleKickX = tumble.x + (shoveKickT > 0 ? shoveKick.x : 0);
+    const tumbleKickY = tumble.y + (shoveKickT > 0 ? shoveKick.y : 0);
+    const tumbleKickZ = tumble.z + (shoveKickT > 0 ? shoveKick.z : 0);
+    flock.forEach(inst => {
+      inst.inner.rotation.x += tumbleKickX;
+      inst.inner.rotation.y += tumbleKickY;
+      inst.inner.rotation.z += tumbleKickZ;
+    });
+    if (shoveKickT > 0) shoveKickT -= dt;
+
+    // --- HALOS: breathing + shared bounce spike ---
+    const breath = 0.5 + 0.5 * Math.sin(t * 1.1);
+    let haloI = MODEL.glowIntensity * (0.7 + breath * 0.6);
+    if (haloBoostT > 0){
+      const b = haloBoostT / 0.6;
+      haloI += MODEL.glowIntensity * haloBoostAmt * b;
+      haloBoostT -= dt;
+    }
+    flock.forEach((inst, i) => {
+      const h = halos[i];
+      if (!h) return;
+      h.intensity = haloI;
+      h.position.copy(inst.holder.position);
+      h.position.y += 0.3;
+    });
+
+    // --- BOUNCE RING: quick expand & fade ---
+    if (bounceRingMat.opacity > 0){
+      bounceRing.scale.x += 0.18;
+      bounceRing.scale.y += 0.18;
+      bounceRingMat.opacity -= dt * 1.8;
+      if (bounceRingMat.opacity < 0) bounceRingMat.opacity = 0;
+    }
+
+    // --- PHASE SHIFT scheduling ---
+    if (phaseT < 0 && t > nextPhaseAt && !reduced && flock.length){
+      phaseT = 0;
+      phaseRing.scale.setScalar(1);
+      phaseRing.position.copy(flockMidpoint());
+      phaseRing.lookAt(camera.position);
+    }
+
+    if (phaseT >= 0){
+      phaseT += dt;
+      const p = Math.min(phaseT / phaseDur, 1);
+      phaseRing.position.copy(flockMidpoint());
+      phaseRing.lookAt(camera.position);
+
+      const pulse = 1 + Math.sin(p * Math.PI) * 0.12;
+      flock.forEach(inst => { inst.inner.scale.setScalar(pulse); });
+
+      const flicker = 1 - Math.abs(Math.sin(p * Math.PI * 3)) * 0.55;
+      modelMaterials.forEach(m => { m.opacity = flicker; });
+
+      const rs = 1 + p * 12;
+      phaseRing.scale.setScalar(rs);
+      ringMat.opacity = (1 - p) * 0.8;
+
+      if (p >= 1){
+        phaseT = -1;
+        flock.forEach(inst => { inst.inner.scale.setScalar(1); });
+        modelMaterials.forEach(m => { m.opacity = 1; });
+        ringMat.opacity = 0;
+        nextPhaseAt = t + MODEL.phaseEvery + Math.random()*3;
+      }
+    } else {
+      flock.forEach(inst => { inst.inner.scale.setScalar(1); });
+    }
+
+    // --- SPACE DUST drift ---
+    const arr = dustGeom.attributes.position.array;
+    for (let i=0;i<DUST_COUNT;i++){
+      const s = dustSeed[i];
+      arr[i*3  ] = s.baseX + Math.sin(t * s.speed + s.wob) * s.amp;
+      arr[i*3+1] = s.baseY + Math.cos(t * s.speed * 0.8 + s.wob) * s.amp;
+      arr[i*3+2] = s.baseZ + Math.sin(t * s.speed * 0.6) * s.amp * 0.5;
+    }
+    dustGeom.attributes.position.needsUpdate = true;
+    dustGroup.rotation.y = t * 0.01;
+
+    renderer.render(scene, camera);
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+
+/* ============================================================
+   MASONRY GALLERY TILES (procedural SVG "works")
+   ============================================================ */
+(function(){
+  const mount = document.getElementById('masonry');
+  const pieces = [
+    { title:'Λαϊκό Περίπτερο 02', year:'2025', type:'kiosk',  palette:['#D13A2F','#F2C14E','#0D0C0A'] },
+    { title:'Booth (Kolonaki red)', year:'2025', type:'booth', palette:['#A02418','#F2C14E','#B69EDE'] },
+    { title:'Hydrant / Exarcheia',  year:'2024', type:'hydrant', palette:['#D13A2F','#0D0C0A','#F2EADB'] },
+    { title:'Corner Shop, Kypseli',  year:'2025', type:'shop',   palette:['#E9A9B1','#F2C14E','#1A1915'] },
+    { title:'Ice Cream, Koukaki',    year:'2024', type:'icecream', palette:['#B69EDE','#E9A9B1','#F2C14E'] },
+    { title:'Mailbox w/ stickers',   year:'2024', type:'mail',   palette:['#F2C14E','#0D0C0A','#D13A2F'] },
+    { title:'Kiosk № 7 (rainy night)', year:'2023', type:'kiosk2', palette:['#1A1915','#F2C14E','#E9A9B1'] },
+    { title:'Phone Booth / Plaka',   year:'2023', type:'booth2', palette:['#A02418','#0D0C0A','#F2EADB'] },
+    { title:'Fire escape (tiny)',    year:'2024', type:'fire',   palette:['#9C9A94','#D13A2F','#0D0C0A'] },
+  ];
+
+  function svgFor(p){
+    const [c1,c2,c3] = p.palette;
+    let art = '';
+    const bg = `<rect width='100%' height='100%' fill='${c1}'/>`;
+    const grainId = 'g'+Math.random().toString(36).slice(2,7);
+    const grain = `
+      <defs>
+        <filter id='${grainId}'>
+          <feTurbulence baseFrequency='0.9' numOctaves='2' seed='${(Math.random()*9)|0}' stitchTiles='stitch'/>
+          <feColorMatrix values='0 0 0 0 0.05 0 0 0 0 0.05 0 0 0 0 0.05 0 0 0 0.35 0'/>
+        </filter>
+      </defs>`;
+
+    if (p.type==='kiosk' || p.type==='kiosk2'){
+      art = `
+        <rect x='40' y='200' width='220' height='200' fill='${c3}'/>
+        <rect x='30' y='180' width='240' height='30' fill='${c2}'/>
+        <rect x='55' y='220' width='190' height='100' fill='#F2EADB'/>
+        <rect x='60' y='225' width='80' height='90' fill='${c2}' opacity='.9'/>
+        <rect x='145' y='225' width='95' height='90' fill='${c1}' opacity='.85'/>
+        <circle cx='90' cy='360' r='8' fill='${c2}'/>
+        <circle cx='120' cy='360' r='8' fill='${c1}'/>
+        <circle cx='150' cy='360' r='8' fill='${c3}'/>
+        <rect x='40' y='390' width='220' height='14' fill='#0D0C0A' opacity='.8'/>`;
+    } else if (p.type==='booth' || p.type==='booth2'){
+      art = `
+        <rect x='110' y='110' width='90' height='280' fill='${c1}'/>
+        <rect x='118' y='120' width='74' height='180' fill='${c2}' opacity='.25'/>
+        <rect x='118' y='120' width='74' height='30' fill='#0D0C0A'/>
+        <text x='155' y='142' text-anchor='middle' font-family='Archivo' font-weight='900' font-size='13' fill='${c2}'>TELEPHONE</text>
+        <rect x='118' y='310' width='74' height='80' fill='#0D0C0A'/>
+        <path d='M100 100 L210 95 L210 115 L100 120 Z' fill='#0D0C0A'/>
+        <path d='M 118 260 Q 130 250 155 260 T 192 260' stroke='${c3}' stroke-width='4' fill='none' opacity='.7'/>
+        <rect x='130' y='340' width='22' height='12' fill='${c2}' transform='rotate(-4 141 346)'/>
+        <rect x='158' y='355' width='28' height='14' fill='${c3}' transform='rotate(6 172 362)'/>`;
+    } else if (p.type==='hydrant'){
+      art = `
+        <rect x='130' y='180' width='50' height='120' fill='${c1}'/>
+        <rect x='120' y='170' width='70' height='18' fill='${c1}'/>
+        <circle cx='155' cy='170' r='14' fill='${c2}'/>
+        <rect x='100' y='210' width='22' height='14' fill='${c2}'/>
+        <rect x='188' y='210' width='22' height='14' fill='${c2}'/>
+        <rect x='85' y='300' width='140' height='10' fill='${c3}'/>
+        <rect x='140' y='240' width='20' height='10' fill='#F2EADB' transform='rotate(-8 150 245)'/>
+        <rect x='145' y='260' width='22' height='10' fill='${c2}' transform='rotate(5 156 265)'/>`;
+    } else if (p.type==='shop'){
+      art = `
+        <rect x='30' y='140' width='240' height='220' fill='${c1}'/>
+        <rect x='30' y='100' width='240' height='50' fill='${c3}'/>
+        <text x='150' y='136' text-anchor='middle' font-family='Fraunces' font-style='italic' font-size='30' fill='${c2}'>γωνία</text>
+        <rect x='45' y='170' width='95' height='150' fill='#F2EADB'/>
+        <rect x='160' y='170' width='95' height='150' fill='#F2EADB'/>
+        <rect x='55' y='180' width='75' height='20' fill='${c2}' opacity='.7'/>
+        <rect x='170' y='180' width='75' height='20' fill='${c2}' opacity='.7'/>
+        <rect x='30' y='360' width='240' height='10' fill='#0D0C0A'/>`;
+    } else if (p.type==='icecream'){
+      art = `
+        <rect x='40' y='150' width='220' height='200' fill='${c1}'/>
+        <rect x='40' y='130' width='220' height='25' fill='${c2}'/>
+        <rect x='60' y='170' width='180' height='110' fill='#F2EADB'/>
+        <circle cx='90' cy='220' r='22' fill='${c2}'/>
+        <circle cx='150' cy='220' r='22' fill='${c1}' opacity='.8'/>
+        <circle cx='210' cy='220' r='22' fill='${c3}'/>
+        <rect x='100' y='290' width='100' height='20' fill='${c3}'/>
+        <text x='150' y='305' text-anchor='middle' font-family='Caveat' font-size='14' fill='#0D0C0A'>παγωτό · 1€</text>
+        <circle cx='150' cy='108' r='10' fill='${c3}'/>`;
+    } else if (p.type==='mail'){
+      art = `
+        <rect x='120' y='120' width='70' height='140' fill='${c1}'/>
+        <rect x='118' y='110' width='74' height='18' fill='${c1}'/>
+        <rect x='130' y='140' width='50' height='10' fill='#0D0C0A'/>
+        <rect x='130' y='160' width='25' height='14' fill='${c3}' transform='rotate(-6 142 167)'/>
+        <rect x='160' y='168' width='22' height='12' fill='${c2}' transform='rotate(7 171 174)'/>
+        <rect x='100' y='260' width='110' height='10' fill='${c3}'/>`;
+    } else if (p.type==='fire'){
+      art = `
+        <rect x='50' y='80' width='200' height='280' fill='${c1}' opacity='.5'/>
+        <line x1='60' y1='140' x2='240' y2='140' stroke='${c2}' stroke-width='3'/>
+        <line x1='60' y1='200' x2='240' y2='200' stroke='${c2}' stroke-width='3'/>
+        <line x1='60' y1='260' x2='240' y2='260' stroke='${c2}' stroke-width='3'/>
+        <line x1='60' y1='320' x2='240' y2='320' stroke='${c2}' stroke-width='3'/>
+        <line x1='80' y1='80' x2='80' y2='360' stroke='${c2}' stroke-width='3'/>
+        <line x1='220' y1='80' x2='220' y2='360' stroke='${c2}' stroke-width='3'/>`;
+    }
+
+    const tags = ['honk','GRZ','★','mad','ath'];
+    const tag = tags[(Math.random()*tags.length)|0];
+    const tagEl = `<text x='${40 + Math.random()*180}' y='${340 + Math.random()*40}' font-family='Archivo' font-weight='900' font-size='22' fill='${c3}' opacity='.75' transform='rotate(${(Math.random()-.5)*20} 150 350)'>${tag}</text>`;
+
+    return `
+      <svg viewBox='0 0 300 420' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' style='width:100%;height:100%'>
+        ${grain}
+        ${bg}
+        ${art}
+        ${tagEl}
+        <rect width='100%' height='100%' fill='#000' filter='url(#${grainId})' opacity='.22'/>
+      </svg>`;
+  }
+
+  pieces.forEach(p => {
+    const t = document.createElement('div');
+    t.className = 'tile';
+    t.innerHTML = `
+      <div class="tape"></div>
+      <div class="art">${svgFor(p)}</div>
+      <div class="caption">
+        <span class="t">${p.title}</span>
+        <span class="y">${p.year}</span>
+      </div>
+    `;
+    mount.appendChild(t);
+  });
+})();
+
+/* ============================================================
+   HONK TO BOOK — play sounds/honk.mp3 on the booking button
+   ============================================================ */
+(function(){
+  const bookBtn = document.getElementById('honkBookBtn');
+  const cacheEl = document.getElementById('honkBookFx');
+  const honkUrl = cacheEl && cacheEl.querySelector('source')
+    ? new URL(cacheEl.querySelector('source').getAttribute('src'), document.baseURI || location.href).href
+    : new URL('sounds/honk.mp3', document.baseURI || location.href).href;
+  function playBookHonk(){
+    const a = new Audio(honkUrl);
+    a.volume = 0.9;
+    a.play().catch(function(){});
+  }
+  if (bookBtn) bookBtn.addEventListener('click', playBookHonk);
+})();
+
+/* ============================================================
+   EASTER EGG — click the goose 5 times
+   ============================================================ */
+(function(){
+  const btn = document.getElementById('gooseEgg');
+  const count = document.getElementById('gooseCount');
+  const toast = document.getElementById('honkToast');
+  let n = 0;
+  const msgs = ['honk.','HONK.','HONK!','HONK HONK!','🪿🪿 secret unlocked 🪿🪿'];
+  btn.addEventListener('click', ()=>{
+    n++;
+    btn.classList.add('clicked');
+    count.textContent = n;
+    toast.textContent = msgs[Math.min(n-1, msgs.length-1)];
+    toast.classList.add('show');
+    clearTimeout(btn._to);
+    btn._to = setTimeout(()=> toast.classList.remove('show'), 1800);
+
+    if (n === 5){
+      document.documentElement.animate(
+        [{filter:'hue-rotate(0) saturate(1)'},{filter:'hue-rotate(60deg) saturate(1.4)'},{filter:'hue-rotate(0) saturate(1)'}],
+        {duration:1400, easing:'ease-in-out'}
+      );
+      for (let i=0;i<40;i++){
+        const c = document.createElement('div');
+        Object.assign(c.style, {
+          position:'fixed', left: Math.random()*100+'vw', top:'-20px',
+          width:'10px', height:'14px',
+          background: ['#F2C14E','#E9A9B1','#B69EDE','#D13A2F','#F2EADB'][i%5],
+          zIndex:10002, pointerEvents:'none',
+          transform:`rotate(${Math.random()*360}deg)`,
+        });
+        document.body.appendChild(c);
+        c.animate(
+          [{transform:c.style.transform, top:'-20px', opacity:1},
+           {transform:`rotate(${Math.random()*720}deg)`, top:'110vh', opacity:.9}],
+          { duration: 2200 + Math.random()*1200, easing:'cubic-bezier(.3,.6,.4,1)'}
+        ).onfinish = ()=> c.remove();
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>
